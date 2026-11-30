@@ -9766,6 +9766,7 @@ apply(DATA);
     load();
     running = false;
     render();
+    keepAwake();                       // 폰을 두고 봐도 화면이 꺼지지 않게(예전 동작 유지)
   } else {
     load();
     running = false;      // 새로 열었을 때는 시계가 멈춘 상태로 시작(저장된 시간은 유지)
