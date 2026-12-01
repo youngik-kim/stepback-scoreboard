@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>STEPBACK SCOREBOARD · 전자점수판 v2.20.0</title>
 <!-- 오버레이 모드(?mode=obs)는 첫 페인트부터 배경이 투명해야 방송 화면에 검은 판이 스치지 않는다 -->
-<script>try{var q=location.search;if(/([?&])(mode=obs|obs=1)(&|$)/.test(q)){document.documentElement.className+=' obs-html';}var tm=/([?&])theme=([a-z]+)/.exec(q),th=tm?tm[2]:null;if(!th){try{th=localStorage.getItem('bball_sb2_obs_theme');}catch(e){}}if(!/^(default|broadcast|pill|bold)$/.test(th||''))th='default';document.documentElement.setAttribute('data-obtheme',th);var om=/([?&])op=(\d{1,3})/.exec(q),op=om?parseInt(om[2],10):null;if(op===null||isNaN(op)){try{var ov=localStorage.getItem('bball_sb2_obs_op');op=ov?parseInt(ov,10):null;}catch(e){op=null;}}if(!(op>=20&&op<=100))op=85;document.documentElement.style.setProperty('--obs-op',(op/100).toFixed(2));document.documentElement.setAttribute('data-obop',String(op));}catch(e){}</script>
+<script>try{var q=location.search;if(/([?&])(mode=obs|obs=1)(&|$)/.test(q)){document.documentElement.className+=' obs-html';}var tm=/([?&])theme=([a-z]+)/.exec(q),th=tm?tm[2]:null;if(!th){try{th=localStorage.getItem('bball_sb2_obs_theme');}catch(e){}}if(!/^(default|broadcast|pill|bold)$/.test(th||''))th='default';document.documentElement.setAttribute('data-obtheme',th);var om=/([?&])op=(\d{1,3})/.exec(q),op=om?parseInt(om[2],10):null;if(op===null||isNaN(op)){try{var ov=localStorage.getItem('bball_sb2_obs_op');op=ov?parseInt(ov,10):null;}catch(e){op=null;}}if(isNaN(op)){op=85;}else{if(op<20)op=20;if(op>100)op=100;}document.documentElement.style.setProperty('--obs-op',(op/100).toFixed(2));document.documentElement.setAttribute('data-obop',String(op));}catch(e){}</script>
 <style>
   :root{
     color-scheme: dark;
