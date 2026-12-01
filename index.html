@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>STEPBACK SCOREBOARD · 전자점수판 v2.19.0</title>
+<title>STEPBACK SCOREBOARD · 전자점수판 v2.20.0</title>
 <!-- 오버레이 모드(?mode=obs)는 첫 페인트부터 배경이 투명해야 방송 화면에 검은 판이 스치지 않는다 -->
-<script>try{var q=location.search;if(/([?&])(mode=obs|obs=1)(&|$)/.test(q)){document.documentElement.className+=' obs-html';}var tm=/([?&])theme=([a-z]+)/.exec(q),th=tm?tm[2]:null;if(!th){try{th=localStorage.getItem('bball_sb2_obs_theme');}catch(e){}}if(!/^(default|broadcast|pill|bold)$/.test(th||''))th='default';document.documentElement.setAttribute('data-obtheme',th);}catch(e){}</script>
+<script>try{var q=location.search;if(/([?&])(mode=obs|obs=1)(&|$)/.test(q)){document.documentElement.className+=' obs-html';}var tm=/([?&])theme=([a-z]+)/.exec(q),th=tm?tm[2]:null;if(!th){try{th=localStorage.getItem('bball_sb2_obs_theme');}catch(e){}}if(!/^(default|broadcast|pill|bold)$/.test(th||''))th='default';document.documentElement.setAttribute('data-obtheme',th);var om=/([?&])op=(\d{1,3})/.exec(q),op=om?parseInt(om[2],10):null;if(op===null||isNaN(op)){try{var ov=localStorage.getItem('bball_sb2_obs_op');op=ov?parseInt(ov,10):null;}catch(e){op=null;}}if(!(op>=20&&op<=100))op=85;document.documentElement.style.setProperty('--obs-op',(op/100).toFixed(2));document.documentElement.setAttribute('data-obop',String(op));}catch(e){}</script>
 <style>
   :root{
     color-scheme: dark;
@@ -824,6 +824,18 @@
     background:#111823;border:1px solid #232c3b;color:#eef3fb;font-size:16px;font-weight:700;
   }
   .frow input:focus{outline:none;border-color:#37507a;background:#141d29}
+  /* v2.20.0 오버레이 투명도 슬라이더 — .frow input 기본(입력창) 모양을 덮는다 */
+  #obOpRange{
+    -webkit-appearance:none;appearance:none;width:100%;height:30px;padding:0;
+    background:transparent;border:0;border-radius:0;accent-color:#3b82f6;
+  }
+  #obOpRange::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:#1b2531;border:1px solid #232c3b}
+  #obOpRange::-webkit-slider-thumb{
+    -webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;
+    background:#3b82f6;border:2px solid #0b1017;box-shadow:0 0 0 1px #3b82f6;
+  }
+  #obOpRange:disabled{opacity:.35}
+  #obOpVal{color:#ffd873;font-variant-numeric:tabular-nums}
   .chips{display:flex;flex-wrap:wrap;gap:7px}
   .chip{
     height:38px;padding:0 12px;border-radius:10px;
@@ -1373,246 +1385,215 @@
     box-shadow:0 0 0 1.5px #e2e8f0 inset, 0 0 14px rgba(226,232,240,.28);
   }
   /* ===================================================================
-     v2.16.0 🎛️ OBS 오버레이 디자인 테마 — 기본 / 방송 중계형 / 컴팩트 필 / 볼드 스포츠
+     v2.20.0 🎛️ OBS 오버레이 디자인 테마 — 기본 / 심플 바 / 심플 필 / 심플 블록
      · html[data-obtheme] 하나로 전환한다(인라인 스크립트가 첫 페인트 전에 심는다)
      · 컨트롤 화면 하단의 콤팩트 바 미리보기와 ?mode=obs 오버레이가 같은 모양을 쓴다
      · 기본(default)은 v2-14.11 그대로 — 기존 링크·북마크는 아무것도 바뀌지 않는다
-     · v2.16.0: 방송 중계형(NBA/ESPN 로어서드) · 컴팩트 필(유리질감 슬림 캡슐) ·
-       볼드 스포츠(KBL 클래식 전광판) 3종을 전면 재디자인
+     · v2.20.0: 나머지 3종(방송 중계형 → 심플 바 · 컴팩트 필 → 심플 필 · 볼드 스포츠 → 심플 블록)을
+       투명도(--obs-op 20~100%)를 조절할 수 있는 심플·미니멀 디자인으로 다시 만들었다
      =================================================================== */
-  /* ---------- ② 방송 중계형 (broadcast) — NBA·ESPN 모던 로어서드 ----------
-     화면 폭을 쓰는 하단 띠. 위쪽 팀 컬러 라인 + 중앙 검은 시계 캡슐 + 팀 컬러 숫자.
-     이름은 대문자로 또렷하게, 숫자는 기울인 콘덴스드(방송 그래픽 느낌)로 키웠다. */
-  :root[data-obtheme="broadcast"]{ --obs-h: 76px; }
-  :root[data-obtheme="broadcast"] body.mode-remote{ --obs-h: 56px; }
+:root{ --obs-op: .85; }
+  /* ---------- ② 심플 바 (broadcast) — 군더더기 없는 가로 띠 ----------
+     v2.20.0 재디자인: 그라데이션 광택·이탤릭 숫자·이중 테두리를 걷어내고
+     팀 컬러 2px 헤어라인 + 평평한 반투명 판 하나만 남긴다.
+     판의 불투명도는 `--obs-op` (20~100%) 하나로 조절한다(글자는 또렷하게 유지). */
+  :root[data-obtheme="broadcast"]{ --obs-h: 56px; }
+  :root[data-obtheme="broadcast"] body.mode-remote{ --obs-h: 46px; }
   :root[data-obtheme="broadcast"] body:not(.display-mode):not(.solo-display):not(.obs-overlay) #obsBar{
     width:calc(100% - 12px);max-width:calc(100% - 12px);
-    gap:clamp(7px,1vw,16px);padding:0 clamp(10px,1.3vw,20px);
-    border-radius:4px;border:1px solid #24313f;
-    background:
-      radial-gradient(120% 160% at 50% -40%, rgba(60,86,120,.32), rgba(0,0,0,0) 62%),
-      linear-gradient(180deg,#0d151f 0%,#070b10 58%,#0a1017 100%);
-    box-shadow:0 16px 36px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.05);
+    gap:clamp(7px,1vw,14px);padding:0 clamp(10px,1.2vw,16px);
+    border-radius:6px;border:1px solid rgba(255,255,255,.10);
+    background:linear-gradient(180deg,rgba(12,17,24,var(--obs-op)) 0%,rgba(6,9,14,var(--obs-op)) 100%);
+    box-shadow:0 8px 22px rgba(0,0,0,.32);
   }
   :root[data-obtheme="broadcast"] #obsBar::before{
-    content:'';position:absolute;left:0;right:0;top:0;height:3px;border-radius:4px 4px 0 0;
+    content:'';position:absolute;left:0;right:0;top:0;height:2px;border-radius:6px 6px 0 0;
     background:linear-gradient(90deg,var(--c-home) 0 50%,var(--c-away) 50% 100%);
-    box-shadow:0 0 16px rgba(0,0,0,.5);
+    opacity:.85;
   }
-  :root[data-obtheme="broadcast"] #obsBar::after{
-    content:'';position:absolute;left:8%;right:8%;bottom:0;height:1px;
-    background:linear-gradient(90deg,rgba(245,197,66,0),rgba(245,197,66,.42) 22%,rgba(245,197,66,.42) 78%,rgba(245,197,66,0));
-  }
+  :root[data-obtheme="broadcast"] #obsBar::after{display:none}
+  :root[data-obtheme="broadcast"] #obsBar .ob-logo{height:16px;width:43px;opacity:.5}
   :root[data-obtheme="broadcast"] #obsBar .ob-spacer{display:block;flex:1 1 auto}
-  :root[data-obtheme="broadcast"] #obsBar .ob-logo{height:20px;width:54px;opacity:.7}
-  :root[data-obtheme="broadcast"] #obsBar .ob-bar{width:4px;height:34px;border-radius:1px;opacity:.95}
   :root[data-obtheme="broadcast"] .ob-team{gap:8px}
   :root[data-obtheme="broadcast"] .ob-name{
-    font-size:clamp(16px,1.85vw,26px);letter-spacing:.09em;text-transform:uppercase;font-weight:900;
-    color:#f6f9ff;padding-bottom:0;
+    font-size:clamp(14px,1.55vw,21px);font-weight:800;letter-spacing:.06em;
+    text-transform:uppercase;color:rgba(246,249,255,.96);
   }
   :root[data-obtheme="broadcast"] .ob-team.home .ob-name,
-  :root[data-obtheme="broadcast"] .ob-team.away .ob-name{color:#f6f9ff}
-  :root[data-obtheme="broadcast"] .ob-team.home .ob-bar{box-shadow:0 0 10px var(--c-home-glow)}
-  :root[data-obtheme="broadcast"] .ob-team.away .ob-bar{box-shadow:0 0 10px var(--c-away-glow)}
+  :root[data-obtheme="broadcast"] .ob-team.away .ob-name{color:rgba(246,249,255,.96)}
   :root[data-obtheme="broadcast"] .ob-foul{
-    font-size:clamp(10px,1.15vw,15px);padding:3px 7px;border-radius:3px;font-weight:900;
-    color:#f5c542;background:rgba(245,197,66,.08);border:1px solid rgba(245,197,66,.42);
+    font-size:clamp(9px,1.05vw,13px);padding:2px 6px;border-radius:4px;font-weight:800;
+    color:rgba(255,216,120,.92);background:transparent;border:1px solid rgba(245,197,66,.28);
   }
-  :root[data-obtheme="broadcast"] .ob-foul.over{color:#fff;background:rgba(255,59,59,.24);border-color:rgba(255,59,59,.7)}
+  :root[data-obtheme="broadcast"] .ob-foul.over{color:#fff;background:rgba(255,59,59,.2);border-color:rgba(255,59,59,.6)}
   :root[data-obtheme="broadcast"] .ob-score{
-    font-family:'SB Athletic','Graduate','Arial Black',Impact,'Helvetica Neue',sans-serif;
-    font-style:italic;font-weight:900;letter-spacing:-.02em;
-    font-size:clamp(30px,3.7vw,54px);min-width:clamp(44px,5vw,74px);
-    color:#fff;text-shadow:none;
+    font-size:clamp(24px,2.9vw,42px);font-weight:800;letter-spacing:-.01em;
+    min-width:clamp(38px,4.6vw,68px);color:#fff;text-shadow:none;font-style:normal;
   }
-  :root[data-obtheme="broadcast"] #obHomeScore{color:var(--c-home-text);text-shadow:0 0 22px var(--c-home-glow)}
-  :root[data-obtheme="broadcast"] #obAwayScore{color:var(--c-away-text);text-shadow:0 0 22px var(--c-away-glow)}
-  :root[data-obtheme="broadcast"] .ob-score.three{font-size:clamp(25px,3.1vw,46px)}
+  :root[data-obtheme="broadcast"] #obHomeScore,
+  :root[data-obtheme="broadcast"] #obAwayScore{text-shadow:none}
+  :root[data-obtheme="broadcast"] .ob-score.three{font-size:clamp(20px,2.5vw,36px)}
   :root[data-obtheme="broadcast"] .ob-center{
-    gap:clamp(5px,.8vw,10px);padding:0 clamp(7px,1vw,12px);align-self:center;
-    height:calc(var(--obs-h) - 20px);
-    border-left:0;border-right:0;border-radius:5px;
-    background:linear-gradient(180deg,#060a0f,#0b1119);
-    border:1px solid rgba(140,165,200,.22);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 2px 10px rgba(0,0,0,.45);
+    gap:clamp(5px,.8vw,10px);padding:0 clamp(8px,1vw,13px);align-self:stretch;height:auto;
+    border-left:1px solid rgba(255,255,255,.12);border-right:1px solid rgba(255,255,255,.12);
+    background:none;border-radius:0;box-shadow:none;
   }
   :root[data-obtheme="broadcast"] .ob-q{
-    font-size:clamp(10px,1.1vw,15px);padding:3px 7px;border-radius:2px;letter-spacing:.08em;
-    background:var(--amber);color:#141006;
+    font-size:clamp(9px,1vw,13px);padding:2px 6px;border-radius:4px;letter-spacing:.06em;
+    background:rgba(245,197,66,.14);color:#ffd873;border:1px solid rgba(245,197,66,.24);
   }
   :root[data-obtheme="broadcast"] .ob-clock{
-    font-size:clamp(24px,2.9vw,44px);color:#fff;letter-spacing:.01em;
-    text-shadow:0 0 18px rgba(255,255,255,.2);
+    font-size:clamp(20px,2.4vw,34px);color:#fff;letter-spacing:0;text-shadow:none;
   }
-  :root[data-obtheme="broadcast"] #obsBar.brk .ob-clock{color:#ffca57}
-  :root[data-obtheme="broadcast"] .ob-shot{gap:5px;padding-left:6px;border-left:1px solid rgba(140,165,200,.2)}
-  :root[data-obtheme="broadcast"] .ob-shot .lbl{color:#93a3ba;letter-spacing:.2em;font-size:clamp(8px,.85vw,11px)}
-  :root[data-obtheme="broadcast"] .ob-shot .num{
-    font-size:clamp(21px,2.5vw,38px);color:var(--green);font-weight:900;
-    text-shadow:0 0 14px rgba(16,232,117,.4);
-  }
-  /* 어웨이 점수 앞 구분선 — 샷클락과 붙어 보이지 않게 */
+  :root[data-obtheme="broadcast"] #obsBar.brk .ob-clock{color:#ffd068}
+  :root[data-obtheme="broadcast"] .ob-shot{gap:5px;padding-left:clamp(6px,.8vw,10px);border-left:1px solid rgba(255,255,255,.12)}
+  :root[data-obtheme="broadcast"] .ob-shot .lbl{color:rgba(160,178,200,.7);letter-spacing:.18em;font-size:clamp(8px,.85vw,11px)}
+  :root[data-obtheme="broadcast"] .ob-shot .num{color:rgba(150,240,190,.92);text-shadow:none;font-size:clamp(18px,2.2vw,30px)}
   :root[data-obtheme="broadcast"] #obAwayScore{
-    border-left:1px solid rgba(140,165,200,.18);padding-left:clamp(8px,1vw,14px);margin-left:2px;
+    border-left:1px solid rgba(255,255,255,.12);padding-left:clamp(6px,.8vw,10px);margin-left:0;
   }
   :root[data-obtheme="broadcast"] .ob-shot::after{display:none}
   :root[data-obtheme="broadcast"] body.obs-overlay #obsBar{
-    width:min(1500px,calc(100vw - 20px));
-    border-radius:4px;border:1px solid #24313f;
-    background:
-      radial-gradient(120% 160% at 50% -40%, rgba(60,86,120,.30), rgba(0,0,0,0) 62%),
-      linear-gradient(180deg,rgba(13,21,31,.97),rgba(7,11,16,.97));
-    box-shadow:0 16px 36px rgba(0,0,0,.62);
+    width:min(1500px,calc(100vw - 20px));height:clamp(42px,6.6vh,58px);
+    border-radius:6px;border:1px solid rgba(255,255,255,.10);
+    background:linear-gradient(180deg,rgba(12,17,24,var(--obs-op)) 0%,rgba(6,9,14,var(--obs-op)) 100%);
+    box-shadow:0 8px 22px rgba(0,0,0,.32);
   }
 
-  /* ---------- ③ 컴팩트 필 (pill) — 유리질감 미니멀 슬림 바 ----------
-     화면을 가장 덜 가리는 캡슐. 반투명 유리 + 머리카락 두께 테두리,
-     이름은 작은 대문자, 점수는 담백하게, 시계만 밝게. */
-  :root[data-obtheme="pill"]{ --obs-h: 54px; }
-  :root[data-obtheme="pill"] body.mode-remote{ --obs-h: 44px; }
+  /* ---------- ③ 심플 필 (pill) — 가장 작은 캡슐 ----------
+     유리 blur·광택선을 걷어내고 얇은 테두리와 반투명 판만 남긴 슬림 캡슐.
+     화면을 거의 가리지 않아 코트 전체를 살리고 싶을 때 쓴다. */
+  :root[data-obtheme="pill"]{ --obs-h: 44px; }
+  :root[data-obtheme="pill"] body.mode-remote{ --obs-h: 38px; }
   :root[data-obtheme="pill"] #obsBar .ob-logo{display:none}
   :root[data-obtheme="pill"] body:not(.display-mode):not(.solo-display):not(.obs-overlay) #obsBar{
-    gap:8px;padding:0 16px;border-radius:999px;
-    background:linear-gradient(180deg,rgba(24,32,44,.72),rgba(8,12,18,.78));
-    border:1px solid rgba(170,192,220,.26);
-    box-shadow:0 10px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.1);
-    -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+    gap:9px;padding:0 15px;border-radius:999px;
+    background:linear-gradient(180deg,rgba(12,16,23,var(--obs-op)) 0%,rgba(7,10,15,var(--obs-op)) 100%);
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow:0 6px 18px rgba(0,0,0,.28);
+    -webkit-backdrop-filter:none;backdrop-filter:none;
   }
-  :root[data-obtheme="pill"] #obsBar::before{
-    content:'';position:absolute;left:14px;right:14px;top:1px;height:1px;border-radius:2px;
-    background:linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,.06) 40%,rgba(255,255,255,.06) 60%,rgba(255,255,255,.35));
-  }
+  :root[data-obtheme="pill"] #obsBar::before,
   :root[data-obtheme="pill"] #obsBar::after{display:none}
-  :root[data-obtheme="pill"] .ob-bar{width:2px;height:17px;border-radius:2px;opacity:.75}
   :root[data-obtheme="pill"] .ob-team{gap:7px}
   :root[data-obtheme="pill"] .ob-name{
-    font-size:clamp(11px,1.35vw,16px);max-width:min(22vw,190px);letter-spacing:.11em;
-    text-transform:uppercase;font-weight:700;color:rgba(240,246,255,.82);
+    font-size:clamp(10px,1.15vw,13px);max-width:min(22vw,190px);letter-spacing:.1em;
+    text-transform:uppercase;font-weight:700;color:rgba(232,240,250,.78);
   }
   :root[data-obtheme="pill"] .ob-team.home .ob-name,
-  :root[data-obtheme="pill"] .ob-team.away .ob-name{color:rgba(240,246,255,.82)}
+  :root[data-obtheme="pill"] .ob-team.away .ob-name{color:rgba(232,240,250,.78)}
   :root[data-obtheme="pill"] .ob-foul{
-    font-size:clamp(8px,.85vw,11px);padding:2px 6px;border-radius:999px;font-weight:800;
-    color:rgba(245,197,66,.92);background:rgba(245,197,66,.1);border:1px solid rgba(245,197,66,.26);
+    font-size:clamp(8px,.8vw,10px);padding:1px 5px;border-radius:999px;font-weight:800;
+    color:rgba(255,216,120,.85);background:none;border:1px solid rgba(245,197,66,.22);
   }
-  :root[data-obtheme="pill"] .ob-foul.over{color:#fff;background:rgba(255,59,59,.26);border-color:rgba(255,59,59,.55)}
+  :root[data-obtheme="pill"] .ob-foul.over{color:#fff;background:rgba(255,59,59,.22);border-color:rgba(255,59,59,.5)}
   :root[data-obtheme="pill"] .ob-score{
-    font-size:clamp(17px,2vw,28px);min-width:clamp(26px,2.8vw,40px);font-weight:800;
+    font-size:clamp(15px,1.75vw,22px);min-width:clamp(24px,2.6vw,36px);font-weight:700;
     color:rgba(255,255,255,.94);letter-spacing:-.01em;
   }
-  :root[data-obtheme="pill"] .ob-score.three{font-size:clamp(15px,1.75vw,24px)}
-  :root[data-obtheme="pill"] #obHomeScore{color:rgba(255,255,255,.94)}
+  :root[data-obtheme="pill"] .ob-score.three{font-size:clamp(13px,1.55vw,19px)}
+  :root[data-obtheme="pill"] #obHomeScore,
   :root[data-obtheme="pill"] #obAwayScore{color:rgba(255,255,255,.94)}
   :root[data-obtheme="pill"] .ob-center{
-    gap:8px;padding:0 12px;border-left:1px solid rgba(170,192,220,.2);border-right:1px solid rgba(170,192,220,.2);
-    background:none;
+    gap:7px;padding:0 10px;border-left:1px solid rgba(255,255,255,.10);
+    border-right:1px solid rgba(255,255,255,.10);background:none;
   }
   :root[data-obtheme="pill"] .ob-g{
-    font-size:clamp(8px,.8vw,10px);padding:1px 6px;border-radius:999px;
-    background:rgba(16,232,117,.14);color:#7cf0b0;border:1px solid rgba(16,232,117,.22);
+    font-size:clamp(8px,.8vw,10px);padding:0 5px;border-radius:999px;
+    background:none;color:rgba(150,240,190,.9);border:1px solid rgba(16,232,117,.22);
   }
   :root[data-obtheme="pill"] .ob-q{
-    font-size:clamp(8px,.85vw,11px);padding:2px 7px;border-radius:999px;letter-spacing:.1em;
-    background:rgba(255,255,255,.1);color:rgba(245,197,66,.95);border:1px solid rgba(245,197,66,.3);
+    font-size:clamp(8px,.8vw,10px);padding:0;border-radius:0;letter-spacing:.08em;
+    background:none;color:rgba(255,216,120,.9);border:0;
   }
-  :root[data-obtheme="pill"] .ob-clock{
-    font-size:clamp(16px,1.9vw,26px);letter-spacing:.01em;font-weight:800;color:#fff;
-  }
-  :root[data-obtheme="pill"] #obsBar.brk .ob-clock{color:rgba(255,202,87,.95)}
-  :root[data-obtheme="pill"] .ob-shot{gap:5px;padding-left:10px;border-left:1px solid rgba(170,192,220,.18)}
-  :root[data-obtheme="pill"] .ob-shot .lbl{font-size:8px;letter-spacing:.16em;color:rgba(160,178,200,.75)}
-  :root[data-obtheme="pill"] .ob-shot .num{font-size:clamp(15px,1.7vw,22px);color:rgba(120,240,180,.95);text-shadow:none}
-  :root[data-obtheme="pill"] #obAwayScore{border-left:1px solid rgba(170,192,220,.18);padding-left:10px}
+  :root[data-obtheme="pill"] .ob-clock{font-size:clamp(14px,1.6vw,20px);font-weight:700;color:#fff;letter-spacing:0}
+  :root[data-obtheme="pill"] #obsBar.brk .ob-clock{color:rgba(255,208,104,.95)}
+  :root[data-obtheme="pill"] .ob-shot{gap:5px;padding-left:8px;border-left:1px solid rgba(255,255,255,.10)}
+  :root[data-obtheme="pill"] .ob-shot .lbl{font-size:8px;letter-spacing:.16em;color:rgba(160,178,200,.7)}
+  :root[data-obtheme="pill"] .ob-shot .num{font-size:clamp(13px,1.5vw,19px);color:rgba(150,240,190,.92);text-shadow:none}
+  :root[data-obtheme="pill"] #obAwayScore{border-left:1px solid rgba(255,255,255,.10);padding-left:8px}
   :root[data-obtheme="pill"] .ob-shot::after{display:none}
   :root[data-obtheme="pill"] body.obs-overlay #obsBar{
-    height:clamp(36px,5.6vh,48px);gap:8px;padding:0 14px;border-radius:999px;
-    background:linear-gradient(180deg,rgba(24,32,44,.76),rgba(8,12,18,.8));
-    border:1px solid rgba(170,192,220,.26);
-    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    height:clamp(32px,4.8vh,44px);gap:8px;padding:0 13px;border-radius:999px;
+    background:linear-gradient(180deg,rgba(12,16,23,var(--obs-op)) 0%,rgba(7,10,15,var(--obs-op)) 100%);
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow:0 6px 18px rgba(0,0,0,.28);
   }
   :root[data-obtheme="pill"] body.mode-remote #app #obsBar{gap:6px;padding:0 11px}
 
-  /* ---------- ④ 볼드 스포츠 (bold) — 프로농구(KBL) 클래식 바 ----------
-     각진 이중 테두리 + 팀 컬러 명판 + 큼직한 블록 숫자 + 흰 판에 검은 시계.
-     경기장 전광판을 옮겨 놓은 듯한 인상. */
-  :root[data-obtheme="bold"]{ --obs-h: 86px; }
-  :root[data-obtheme="bold"] body.mode-remote{ --obs-h: 64px; }
+  /* ---------- ④ 심플 블록 (bold) — 각진 판 + 팀 컬러 밑줄 ----------
+     앰버 이중 테두리·체커 줄·흰 시계 판을 걷어내고, 평평한 반투명 판 위에
+     팀 컬러 밑줄과 담백한 숫자만 남긴 전광판. */
+  :root[data-obtheme="bold"]{ --obs-h: 64px; }
+  :root[data-obtheme="bold"] body.mode-remote{ --obs-h: 50px; }
   :root[data-obtheme="bold"] body:not(.display-mode):not(.solo-display):not(.obs-overlay) #obsBar{
-    gap:clamp(7px,1vw,14px);padding:0 clamp(10px,1.2vw,16px);border-radius:2px;
-    background:linear-gradient(180deg,#111923 0%,#060a0e 46%,#0a1119 100%);
-    border:3px solid #f5c542;
-    box-shadow:0 0 0 1px #05070a inset, 0 0 0 1px #05070a, 0 16px 38px rgba(0,0,0,.6);
+    gap:clamp(7px,1vw,13px);padding:0 clamp(10px,1.2vw,16px);border-radius:8px;
+    background:linear-gradient(180deg,rgba(13,17,24,var(--obs-op)) 0%,rgba(7,10,15,var(--obs-op)) 100%);
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow:0 8px 22px rgba(0,0,0,.32);
   }
-  :root[data-obtheme="bold"] #obsBar::before{
-    content:'';position:absolute;left:0;right:0;top:0;height:4px;
-    background:repeating-linear-gradient(135deg,rgba(245,197,66,.5) 0 7px,transparent 7px 14px);
-    opacity:.5;
-  }
+  :root[data-obtheme="bold"] #obsBar::before{display:none}
   :root[data-obtheme="bold"] #obsBar::after{
-    content:'';position:absolute;left:0;right:0;bottom:0;height:6px;
-    background:linear-gradient(90deg,var(--c-home) 0 50%,var(--c-away) 50% 100%);opacity:.85;
+    content:'';position:absolute;left:0;right:0;bottom:0;height:2px;
+    background:linear-gradient(90deg,var(--c-home) 0 50%,var(--c-away) 50% 100%);
+    opacity:.7;border-radius:0 0 8px 8px;
   }
-  :root[data-obtheme="bold"] #obsBar .ob-logo{height:20px;width:54px;opacity:.85}
-  :root[data-obtheme="bold"] .ob-bar{display:none}
+  :root[data-obtheme="bold"] #obsBar .ob-logo{height:16px;width:43px;opacity:.5}
   :root[data-obtheme="bold"] .ob-team{gap:7px}
   :root[data-obtheme="bold"] .ob-name{
-    font-family:'SB Athletic','Graduate','Arial Black',Impact,'Malgun Gothic',sans-serif;
-    font-weight:900;letter-spacing:.02em;text-transform:uppercase;
-    font-size:clamp(15px,1.9vw,25px);padding:4px 10px;border-radius:1px;
-    background:var(--c-home);color:#080b10;box-shadow:0 2px 0 rgba(0,0,0,.55);
+    font-family:inherit;font-weight:800;letter-spacing:.01em;text-transform:none;
+    font-size:clamp(15px,1.7vw,23px);padding:0;border-radius:0;
+    background:none;box-shadow:none;color:rgba(246,249,255,.96);
   }
-  :root[data-obtheme="bold"] .ob-team.away .ob-name{background:var(--c-away);color:#080b10}
-  :root[data-obtheme="bold"][data-color-home="black"] .ob-team.home .ob-name,
-  :root[data-obtheme="bold"][data-color-away="black"] .ob-team.away .ob-name{
-    background:#0b0e13;color:#f2f6fc;box-shadow:inset 0 0 0 2px #e2e8f0;
-  }
+  :root[data-obtheme="bold"] .ob-team.home .ob-name,
+  :root[data-obtheme="bold"] .ob-team.away .ob-name{background:none;color:rgba(246,249,255,.96);box-shadow:none}
   :root[data-obtheme="bold"] .ob-foul{
-    font-size:clamp(10px,1.1vw,14px);padding:3px 7px;border-radius:1px;font-weight:900;
-    color:#ffd75e;background:#1a1508;border:1px solid rgba(245,197,66,.55);
+    font-size:clamp(9px,1vw,12px);padding:2px 6px;border-radius:4px;font-weight:800;
+    color:rgba(255,216,120,.92);background:none;border:1px solid rgba(245,197,66,.26);
   }
-  :root[data-obtheme="bold"] .ob-foul.over{color:#fff;background:#3a0d0d;border-color:#ff5a5a}
+  :root[data-obtheme="bold"] .ob-foul.over{color:#fff;background:rgba(255,59,59,.22);border-color:rgba(255,59,59,.55)}
   :root[data-obtheme="bold"] .ob-score{
-    font-family:'SB Athletic','Graduate','Arial Black',Impact,'Malgun Gothic',sans-serif;
-    font-weight:900;letter-spacing:-.02em;font-style:normal;
-    font-size:clamp(30px,3.6vw,54px);min-width:clamp(44px,5vw,74px);text-align:center;
-    color:#fff;text-shadow:2px 2px 0 rgba(0,0,0,.85);
-    padding:0 4px;border-radius:1px;
-    background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.18));
-    box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);
+    font-family:inherit;font-style:normal;font-weight:900;letter-spacing:-.01em;
+    font-size:clamp(26px,3vw,44px);min-width:clamp(38px,4.6vw,66px);text-align:center;
+    color:#fff;text-shadow:none;padding:0;background:none;box-shadow:none;
   }
-  :root[data-obtheme="bold"] #obHomeScore{color:var(--c-home-text);text-shadow:2px 2px 0 rgba(0,0,0,.9)}
-  :root[data-obtheme="bold"] #obAwayScore{color:var(--c-away-text);text-shadow:2px 2px 0 rgba(0,0,0,.9)}
-  :root[data-obtheme="bold"] .ob-score.three{font-size:clamp(25px,3vw,46px)}
+  :root[data-obtheme="bold"] #obHomeScore,
+  :root[data-obtheme="bold"] #obAwayScore{text-shadow:none}
+  :root[data-obtheme="bold"] .ob-score.three{font-size:clamp(22px,2.6vw,38px)}
   :root[data-obtheme="bold"] .ob-center{
-    gap:8px;padding:0 10px;align-self:center;height:calc(var(--obs-h) - 26px);
-    border-left:2px solid rgba(245,197,66,.5);border-right:2px solid rgba(245,197,66,.5);
+    gap:8px;padding:0 10px;align-self:stretch;height:auto;
+    border-left:1px solid rgba(255,255,255,.12);border-right:1px solid rgba(255,255,255,.12);
     background:none;
   }
-  :root[data-obtheme="bold"] .ob-g{font-size:clamp(9px,.9vw,12px);padding:2px 6px;border-radius:1px}
+  :root[data-obtheme="bold"] .ob-g{font-size:clamp(9px,.9vw,11px);padding:0 5px;border-radius:4px;background:none;border:1px solid rgba(16,232,117,.22);color:rgba(150,240,190,.9)}
   :root[data-obtheme="bold"] .ob-q{
-    background:#f5c542;color:#080b10;font-size:clamp(11px,1.2vw,16px);padding:3px 8px;border-radius:1px;letter-spacing:.04em;
+    background:rgba(245,197,66,.16);color:#ffd873;border:1px solid rgba(245,197,66,.26);
+    font-size:clamp(10px,1.1vw,14px);padding:2px 7px;border-radius:4px;letter-spacing:.04em;
   }
   :root[data-obtheme="bold"] .ob-clock{
-    background:#f6f7f2;color:#080b10;padding:2px 10px;border-radius:1px;
-    border:2px solid #f5c542;
-    font-size:clamp(25px,3vw,44px);letter-spacing:0;
-    box-shadow:inset 0 0 0 1px rgba(0,0,0,.18), 0 2px 0 rgba(0,0,0,.5);
+    background:none;border:0;padding:0;color:#fff;box-shadow:none;
+    font-size:clamp(22px,2.6vw,38px);letter-spacing:0;text-shadow:none;
   }
-  :root[data-obtheme="bold"] #obsBar.brk .ob-clock{background:#ff5a3c;border-color:#ffd75e;color:#fff}
-  :root[data-obtheme="bold"] .ob-shot{gap:5px;padding-left:8px;border-left:2px solid rgba(245,197,66,.45)}
-  :root[data-obtheme="bold"] .ob-shot .lbl{font-size:clamp(8px,.85vw,11px);color:#c9a24a;letter-spacing:.18em}
+  :root[data-obtheme="bold"] #obsBar.brk .ob-clock{background:none;border:0;color:#ffcf63}
+  :root[data-obtheme="bold"] .ob-shot{gap:5px;padding-left:8px;border-left:1px solid rgba(255,255,255,.12)}
+  :root[data-obtheme="bold"] .ob-shot .lbl{font-size:clamp(8px,.85vw,11px);color:rgba(200,175,120,.8);letter-spacing:.18em}
   :root[data-obtheme="bold"] .ob-shot .num{
-    font-family:'SB Athletic','Graduate','Arial Black',Impact,sans-serif;
-    font-size:clamp(22px,2.6vw,40px);color:var(--green);text-shadow:2px 2px 0 rgba(0,0,0,.8);
+    font-family:inherit;font-size:clamp(20px,2.3vw,32px);
+    color:rgba(150,240,190,.92);text-shadow:none;
   }
-  :root[data-obtheme="bold"] #obAwayScore{border-left:2px solid rgba(245,197,66,.4);margin-left:4px}
+  :root[data-obtheme="bold"] #obAwayScore{border-left:1px solid rgba(255,255,255,.12);margin-left:0;padding-left:8px}
   :root[data-obtheme="bold"] .ob-shot::after{display:none}
   :root[data-obtheme="bold"] body.obs-overlay #obsBar{
-    height:clamp(58px,9.6vh,88px);gap:clamp(7px,1.1vw,14px);border-radius:2px;
-    border:3px solid #f5c542;background:linear-gradient(180deg,#111923,#060a0e 46%,#0a1119);
-    box-shadow:0 16px 38px rgba(0,0,0,.62);
+    height:clamp(50px,7.8vh,68px);gap:clamp(7px,1vw,13px);border-radius:8px;
+    border:1px solid rgba(255,255,255,.10);
+    background:linear-gradient(180deg,rgba(13,17,24,var(--obs-op)) 0%,rgba(7,10,15,var(--obs-op)) 100%);
+    box-shadow:0 8px 22px rgba(0,0,0,.32);
   }
+
+  /* v2.20.0 3PT 배지 — 심플 테마는 바가 낮아 점수 상자 바로 아래에 붙인다 */
+  :root[data-obtheme="broadcast"] .ob-3pt{top:calc(100% - 6px)}
+  :root[data-obtheme="pill"] .ob-3pt{top:calc(100% - 4px)}
+  :root[data-obtheme="bold"] .ob-3pt{top:calc(100% - 6px)}
 
   /* ---------- 폰 세로(리모컨) 보정 — 테마별 글자·간격 한 단 줄임 ---------- */
   :root[data-obtheme="broadcast"] body.mode-remote #obsBar{gap:4px;padding:0 8px}
@@ -1716,34 +1697,36 @@
     body.obs-overlay #obsBar{gap:4px;padding:0 7px;max-width:100vw}
     body.obs-overlay #obsBar .ob-foul{font-size:9px;padding:1px 3px}
     body.obs-overlay #obsBar .ob-name{max-width:24vw}
-    :root[data-obtheme="broadcast"] body.obs-overlay #obsBar{gap:3px;padding:0 6px}
-    :root[data-obtheme="broadcast"] body.obs-overlay .ob-name{font-size:11px;letter-spacing:0;max-width:23vw}
-    :root[data-obtheme="broadcast"] body.obs-overlay .ob-bar{width:3px;height:22px}
-    :root[data-obtheme="broadcast"] body.obs-overlay .ob-score{font-size:20px;min-width:0}
-    :root[data-obtheme="broadcast"] body.obs-overlay .ob-center{height:calc(var(--obs-h) - 16px);padding:0 5px;gap:3px}
-    :root[data-obtheme="broadcast"] body.obs-overlay .ob-q{font-size:9px;padding:2px 4px}
-    :root[data-obtheme="broadcast"] body.obs-overlay .ob-clock{font-size:16px}
+    :root[data-obtheme="broadcast"] body.obs-overlay #obsBar{gap:4px;padding:0 7px;height:clamp(38px,6vh,46px)}
+    :root[data-obtheme="broadcast"] body.obs-overlay .ob-name{font-size:10.5px;letter-spacing:0;max-width:23vw}
+    :root[data-obtheme="broadcast"] body.obs-overlay .ob-bar{width:2px;height:18px}
+    :root[data-obtheme="broadcast"] body.obs-overlay .ob-score{font-size:18px;min-width:0}
+    :root[data-obtheme="broadcast"] body.obs-overlay .ob-center{padding:0 5px;gap:3px}
+    :root[data-obtheme="broadcast"] body.obs-overlay .ob-q{font-size:8.5px;padding:1px 4px}
+    :root[data-obtheme="broadcast"] body.obs-overlay .ob-clock{font-size:15px}
     :root[data-obtheme="broadcast"] body.obs-overlay .ob-shot{padding-left:4px;gap:3px}
     :root[data-obtheme="broadcast"] body.obs-overlay .ob-shot .lbl{display:none}
-    :root[data-obtheme="broadcast"] body.obs-overlay .ob-shot .num{font-size:14px}
-    :root[data-obtheme="pill"] body.obs-overlay #obsBar{gap:4px;padding:0 9px}
-    :root[data-obtheme="pill"] body.obs-overlay .ob-name{font-size:10px;max-width:22vw}
-    :root[data-obtheme="pill"] body.obs-overlay .ob-bar{width:2px;height:13px}
-    :root[data-obtheme="pill"] body.obs-overlay .ob-score{font-size:17px;min-width:0}
+    :root[data-obtheme="broadcast"] body.obs-overlay .ob-shot .num{font-size:13px}
+    :root[data-obtheme="pill"] body.obs-overlay #obsBar{gap:4px;padding:0 10px;height:clamp(30px,4.4vh,36px)}
+    :root[data-obtheme="pill"] body.obs-overlay .ob-name{font-size:9px;max-width:22vw}
+    :root[data-obtheme="pill"] body.obs-overlay .ob-bar{width:2px;height:11px}
+    :root[data-obtheme="pill"] body.obs-overlay .ob-score{font-size:14px;min-width:0}
     :root[data-obtheme="pill"] body.obs-overlay .ob-center{padding:0 6px;gap:4px}
-    :root[data-obtheme="pill"] body.obs-overlay .ob-q{font-size:8px;padding:1px 4px}
-    :root[data-obtheme="pill"] body.obs-overlay .ob-clock{font-size:15px}
-    :root[data-obtheme="pill"] body.obs-overlay .ob-shot{padding-left:6px;gap:3px}
+    :root[data-obtheme="pill"] body.obs-overlay .ob-q{font-size:8px}
+    :root[data-obtheme="pill"] body.obs-overlay .ob-clock{font-size:13px}
+    :root[data-obtheme="pill"] body.obs-overlay .ob-shot{padding-left:5px;gap:3px}
     :root[data-obtheme="pill"] body.obs-overlay .ob-shot .lbl{display:none}
-    :root[data-obtheme="pill"] body.obs-overlay .ob-shot .num{font-size:13px}
-    :root[data-obtheme="bold"] body.obs-overlay #obsBar{gap:3px;padding:0 5px;border-width:2px}
-    :root[data-obtheme="bold"] body.obs-overlay .ob-name{font-size:11px;padding:1px 5px;max-width:22vw}
-    :root[data-obtheme="bold"] body.obs-overlay .ob-score{font-size:19px;min-width:0;padding:0 2px}
-    :root[data-obtheme="bold"] body.obs-overlay .ob-center{height:calc(var(--obs-h) - 18px);padding:0 4px;gap:3px}
-    :root[data-obtheme="bold"] body.obs-overlay .ob-q{font-size:9px;padding:1px 4px}
-    :root[data-obtheme="bold"] body.obs-overlay .ob-clock{font-size:15px;padding:0 5px;border-width:1px}
+    :root[data-obtheme="pill"] body.obs-overlay .ob-shot .num{font-size:12px}
+    :root[data-obtheme="bold"] body.obs-overlay #obsBar{gap:3px;padding:0 6px;height:clamp(44px,7vh,54px)}
+    :root[data-obtheme="bold"] body.obs-overlay .ob-name{font-size:10.5px;max-width:22vw}
+    :root[data-obtheme="bold"] body.obs-overlay .ob-bar{width:3px;height:20px}
+    :root[data-obtheme="bold"] body.obs-overlay .ob-score{font-size:18px;min-width:0}
+    :root[data-obtheme="bold"] body.obs-overlay .ob-center{padding:0 4px;gap:3px}
+    :root[data-obtheme="bold"] body.obs-overlay .ob-q{font-size:8.5px;padding:1px 4px}
+    :root[data-obtheme="bold"] body.obs-overlay .ob-clock{font-size:14px}
     :root[data-obtheme="bold"] body.obs-overlay .ob-shot{padding-left:4px;gap:3px}
     :root[data-obtheme="bold"] body.obs-overlay .ob-shot .lbl{display:none}
+    :root[data-obtheme="bold"] body.obs-overlay .ob-shot .num{font-size:14px}
     :root[data-obtheme="bold"] body.obs-overlay .ob-shot .num{font-size:15px}
   }
 
@@ -2685,6 +2668,27 @@
   @media (max-height:520px) and (orientation:landscape){
     body:not(.obs-overlay):not(.display-mode):not(.solo-display) #obsBar .ob-bar{width:26px;height:26px;font-size:12px}
   }
+
+  /* ===================================================================
+     v2.20.0 심플 테마 — 팀 모노그램 배지도 담백하게 (광택 글로우 제거)
+     · v2.19.0 배지 규칙보다 뒤에 두어 같은 특이도에서 이 블록이 이긴다
+     =================================================================== */
+  :root[data-obtheme="broadcast"] #obsBar .ob-bar{
+    width:24px;height:24px;font-size:10.5px;opacity:1;
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.32), 0 0 0 1px rgba(255,255,255,.16);
+  }
+  :root[data-obtheme="broadcast"] #obsBar .ob-team.away .ob-bar{
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.32), 0 0 0 1px rgba(255,255,255,.16);
+  }
+  :root[data-obtheme="broadcast"] body.obs-overlay #obsBar .ob-bar{width:20px;height:20px;font-size:9px}
+  :root[data-obtheme="pill"] #obsBar .ob-bar{width:8px;height:8px;font-size:0;opacity:.85;box-shadow:none}
+  :root[data-obtheme="pill"] #obsBar .ob-team.away .ob-bar{box-shadow:none}
+  :root[data-obtheme="pill"] #obsBar .ob-bar .ob-mono{display:none}
+  :root[data-obtheme="bold"] #obsBar .ob-bar{display:none}
+  @media (max-width:620px){
+    :root[data-obtheme="broadcast"] body.obs-overlay #obsBar .ob-bar,
+    :root[data-obtheme="pill"] body.obs-overlay #obsBar .ob-bar{display:none}
+  }
 </style>
 <!-- v2.17.0: 내장 아나운서·SFX 29개(약 1.19MB)는 assets/audio-sfx.js 로 분리 — 첫 화면 뒤 유휴 프리페치 -->
 </head>
@@ -2842,6 +2846,10 @@ apply(DATA);
   · v2.19.0: 📸 경기결과 PNG 저장 — 결과표 오버레이·결과 창에 `📸 PNG` 버튼, 파일명 [YYYYMMDD]_형광_VS_레드_결과.png
   · v2.19.0: ⚡ 발행도 초 경계로 — 상태 발행을 90ms(초당 11회) → 화면 초가 바뀌는 순간(초당 1회)으로,
     조작은 그대로 즉시. localStorage 동기 쓰기 90% 감소
+  · v2.20.0: 🫥 OBS 테마 3종을 투명도 조절이 가능한 심플·미니멀 디자인으로 교체 — 심플 바(가는 가로 띠) ·
+    심플 필(가장 작은 캡슐) · 심플 블록(각진 판 + 팀 컬러 밑줄). 기본(default)은 CSS 무변경
+  · v2.20.0: 🎚 오버레이 투명도 `--obs-op`(20~100%) — 설정 ⚙ 슬라이더 · `&op=70` · CAM WebView 의
+    `SB_OBS.setOpacity()`/`setTheme()`·postMessage 로 새로고침 없이 즉시 반영. 판 배경에만 적용해 글자는 또렷
   · v2.19.0: 🩹 S16 — save() 가 isDisplay 만 막아 같은 브라우저 새 탭(오버레이·레코더·출력)을 열면
     그 탭의 09:00 상태가 저장값을 덮어썼다. 이제 역할이 send(컨트롤)인 화면만 저장
   · v2-14.6: 🎬 코덱 선택 — H.264(기본 · 호환성 우선) / HEVC(H.265 · 미지원 기기 자동 H.264 폴백) (localStorage 기억 · 녹화 중 잠금)
@@ -3228,11 +3236,17 @@ apply(DATA);
         <label>OBS 오버레이 디자인</label>
         <div class="chips" id="obThemeChips">
           <button class="chip" data-obpick="default">기본</button>
-          <button class="chip" data-obpick="broadcast">📺 방송 중계형</button>
-          <button class="chip" data-obpick="pill">▬ 컴팩트 필</button>
-          <button class="chip" data-obpick="bold">💥 볼드 스포츠</button>
+          <button class="chip" data-obpick="broadcast">▭ 심플 바</button>
+          <button class="chip" data-obpick="pill">◖ 심플 필</button>
+          <button class="chip" data-obpick="bold">■ 심플 블록</button>
         </div>
-        <p class="hint" style="margin:2px 0 0"><b id="obThemeNote">지금 디자인 — 등근 다크 바</b> · 컨트롤 화면 하단 바와 <b>?mode=obs</b> 오버레이에 함께 적용됩니다. 오버레이 주소에 <b>&amp;theme=broadcast</b> 처럼 붙여 바로 열 수도 있습니다.</p>
+        <p class="hint" style="margin:2px 0 0"><b id="obThemeNote">지금 디자인 그대로 (둥근 다크 바) — 투명도 조절 없음</b> · 컨트롤 화면 하단 바와 <b>?mode=obs</b> 오버레이에 함께 적용됩니다. 오버레이 주소에 <b>&amp;theme=broadcast&amp;op=70</b> 처럼 붙여 바로 열 수도 있습니다.</p>
+      </div>
+
+      <div class="frow">
+        <label>오버레이 투명도 <b id="obOpVal">85%</b></label>
+        <input type="range" id="obOpRange" min="20" max="100" step="5" value="85" aria-label="오버레이 투명도" />
+        <p class="hint" style="margin:2px 0 0">심플 3종 테마에서 판(배경)의 불투명도입니다 — 낮출수록 경기 화면이 더 비칩니다. 팀명·점수 글자는 그대로 또렷합니다. 기본 테마는 원래 디자인 그대로라 슬라이더가 잠깁니다.</p>
       </div>
 
       <div class="danger">
@@ -9425,16 +9439,16 @@ apply(DATA);
      ===================================================================== */
   var OB_THEME_KEY = 'bball_sb2_obs_theme';
   var OB_THEMES = {
-    default:  { id:'default',   label:'기본',        note:'지금 디자인 — 둥근 다크 바' },
-    broadcast:{ id:'broadcast', label:'방송 중계형', note:'NBA·ESPN풍 모던 하단 띠 · 중앙 시계 캡슐' },
-    pill:     { id:'pill',      label:'컴팩트 필',   note:'유리질감 미니멀 슬림 캡슐 — 화면을 덜 가림' },
-    bold:     { id:'bold',      label:'볼드 스포츠', note:'KBL 클래식 전광판 — 팀 컬러 명판 · 블록 숫자' }
+    default:  { id:'default',   label:'기본',      note:'지금 디자인 그대로 (둥근 다크 바) — 투명도 조절 없음' },
+    broadcast:{ id:'broadcast', label:'심플 바',   note:'가는 가로 띠 · 팀 컬러 헤어라인 · 투명도 조절' },
+    pill:     { id:'pill',      label:'심플 필',   note:'가장 작은 캡슐 — 코트를 거의 가리지 않음 · 투명도 조절' },
+    bold:     { id:'bold',      label:'심플 블록', note:'각진 판 + 팀 컬러 밑줄 — 담백한 전광판 · 투명도 조절' }
   };
   function obThemeValid(id){ return !!(id && OB_THEMES[id]); }
   function obThemeNow(){ return document.documentElement.getAttribute('data-obtheme') || 'default'; }
   function obThemeQuery(){
     var id = obThemeNow();
-    return (id && id !== 'default') ? ('&theme=' + id) : '';
+    return obThemeSimple(id) ? ('&theme=' + id + '&op=' + obOpNow()) : '';
   }
   function obThemePaint(){
     var id = obThemeNow(), i;
@@ -9444,6 +9458,8 @@ apply(DATA);
     }
     var note = $('obThemeNote');
     if(note) note.textContent = (OB_THEMES[id] || OB_THEMES['default']).note;
+    var opR = $('obOpRange');
+    if(opR){ opR.disabled = !obThemeSimple(id); }
     /* 원격 패널의 오버레이 링크에도 지금 테마를 실어 보낸다 */
     try {
       var lk = $('rpLink'); if(lk) lk.value = rmLink();
@@ -9466,6 +9482,63 @@ apply(DATA);
     try { saved = localStorage.getItem(OB_THEME_KEY); } catch(e){}
     obThemeApply(obThemeValid(saved) ? saved : 'default', false);
   }
+
+  /* =====================================================================
+     v2.20.0 🫥 오버레이 투명도 — --obs-op 하나로 심플 테마 3종의 판 불투명도를 조절
+     · ?op=20~100 (퍼센트) · 설정 ⚙ 의 슬라이더 · localStorage 기억
+     · CAM(WebView)은 window.SB_OBS.setOpacity()/setTheme() 또는
+       postMessage({type:'sb-obs', theme, opacity}) 로 새로고침 없이 즉시 바꾼다
+     · 불투명도는 판 배경에만 적용해 팀명·점수 글자는 끝까지 또렷하게 남긴다
+     ===================================================================== */
+  var OB_OP_KEY = 'bball_sb2_obs_op', OB_OP_DEFAULT = 85;
+  function obThemeSimple(id){ return id === 'broadcast' || id === 'pill' || id === 'bold'; }
+  function obOpClamp(p){
+    p = Math.round(Number(p));
+    if(!isFinite(p)) return OB_OP_DEFAULT;
+    return Math.max(20, Math.min(100, p));
+  }
+  function obOpNow(){
+    return obOpClamp(document.documentElement.getAttribute('data-obop') || OB_OP_DEFAULT);
+  }
+  function obOpApply(p, save){
+    p = obOpClamp(p);
+    document.documentElement.style.setProperty('--obs-op', (p / 100).toFixed(2));
+    document.documentElement.setAttribute('data-obop', String(p));
+    if(save){ try { localStorage.setItem(OB_OP_KEY, String(p)); } catch(e){} }
+    var r = $('obOpRange');
+    if(r && String(r.value) !== String(p)) r.value = String(p);
+    var v = $('obOpVal');
+    if(v) v.textContent = p + '%';
+    try { var lk = $('rpLink'); if(lk) lk.value = rmLink(); } catch(e){}
+    try { if(typeof fit === 'function') fit(); } catch(e){}
+  }
+  function obOpBoot(){
+    obOpApply(obOpNow(), false);
+    var r = $('obOpRange');
+    if(r){
+      r.addEventListener('input', function(){ obOpApply(r.value, true); });
+      r.addEventListener('change', function(){ obOpApply(r.value, true); });
+    }
+  }
+  /* CAM(STEPBACK CAM 앱) 이 WebView 안에서 바로 부르는 제어 API */
+  window.SB_OBS = {
+    theme: function(){ return obThemeNow(); },
+    opacity: obOpNow,
+    setTheme: function(id){ obThemeApply(id, true); return obThemeNow(); },
+    setOpacity: function(p){ obOpApply(p, true); return obOpNow(); },
+    apply: function(o){
+      o = o || {};
+      if(o.theme) obThemeApply(o.theme, true);
+      if(o.opacity !== null && o.opacity !== undefined) obOpApply(o.opacity, true);
+      return { theme: obThemeNow(), opacity: obOpNow() };
+    }
+  };
+  window.addEventListener('message', function(e){
+    var d = e && e.data;
+    if(!d || typeof d !== 'object' || d.type !== 'sb-obs') return;
+    if(d.theme) obThemeApply(d.theme, true);
+    if(d.opacity !== null && d.opacity !== undefined) obOpApply(d.opacity, true);
+  });
 
   /* =====================================================================
      v2-15.0 📢 현장 안내 TTS — 자주 쓰는 문구(프리셋) + 입력한 문구 즉시 낭독
@@ -9786,6 +9859,7 @@ apply(DATA);
 
   rmInit();
   obThemeBoot();
+  obOpBoot();
   render();
   paintFsBtn();          /* v2-14.2: 상단 전체화면 버튼 글자(⛶ 전체화면 / ✕ 해제) 초기화 */
 
