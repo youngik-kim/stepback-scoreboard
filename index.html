@@ -6729,6 +6729,7 @@ apply(DATA);
   function showFinal(){
     if(isDisplay) return;                            /* 전광판은 컨트롤의 상태를 받아 그리기만 한다 */
     if(S.finalOn) return;
+    try { closeModal(); } catch(e){}                  /* 설정 시트 체에서 눌렀으면 시트를 먼저 접는다 */
     if(S.mode === 'break'){
       if(koTimer){ clearTimeout(koTimer); koTimer = null; }
       try { cancelSpeech(); } catch(e){}
