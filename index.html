@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>STEPBACK SCOREBOARD · 전자점수판 v2.20.0</title>
+<title>STEPBACK SCOREBOARD · 전자점수판 v2.21.0</title>
 <!-- 오버레이 모드(?mode=obs)는 첫 페인트부터 배경이 투명해야 방송 화면에 검은 판이 스치지 않는다 -->
 <script>try{var q=location.search;if(/([?&])(mode=obs|obs=1)(&|$)/.test(q)){document.documentElement.className+=' obs-html';}var tm=/([?&])theme=([a-z]+)/.exec(q),th=tm?tm[2]:null;if(!th){try{th=localStorage.getItem('bball_sb2_obs_theme');}catch(e){}}if(!/^(default|broadcast|pill|bold)$/.test(th||''))th='default';document.documentElement.setAttribute('data-obtheme',th);var om=/([?&])op=(\d{1,3})/.exec(q),op=om?parseInt(om[2],10):null;if(op===null||isNaN(op)){try{var ov=localStorage.getItem('bball_sb2_obs_op');op=ov?parseInt(ov,10):null;}catch(e){op=null;}}if(op===null||isNaN(op)){op=85;}else{if(op<20)op=20;if(op>100)op=100;}document.documentElement.style.setProperty('--obs-op',(op/100).toFixed(2));document.documentElement.setAttribute('data-obop',String(op));}catch(e){}</script>
 <style>
@@ -539,6 +539,157 @@
     font-size:14px;font-weight:700;letter-spacing:.02em;
   }
   .resetbtn:active{background:#161f2b}
+
+  /* ===== v2.21.0 🏁 경기 종료 · FINAL 결과 카드 =====
+     · 경기(4Q·OT) 종료 순간 또는 `🏁 경기 종료` 버튼/키보드 G 로 1장 요약 카드를 띄운다.
+     · 화면 캡처·전광판 그대로 쓰도록 큰 숫자·팀 컬러·득실차만 남기고, 조작은 하단 버튼 4개. */
+  #finOv{
+    position:fixed;inset:0;z-index:190;display:flex;align-items:center;justify-content:center;
+    padding:clamp(10px,2vw,34px);
+    background:radial-gradient(1200px 700px at 50% 0%,rgba(14,22,35,.95) 0%,rgba(4,6,10,.97) 62%),rgba(3,5,9,.96);
+    color:#eef3fb;
+  }
+  #finOv[hidden]{display:none !important}
+  /* 등장 모션은 '움직임'만 — 투명도로 시작하지 않는다(기기·백그라운드 스로틀로 페이드가 멈춰도 카드는 항상 보이게) */
+  @keyframes finPop{from{transform:translateY(14px) scale(.982)}to{transform:none}}
+  .fin-card{
+    position:relative;width:min(1120px,100%);max-height:100%;
+    display:flex;flex-direction:column;gap:clamp(7px,1.4vh,18px);
+    padding:clamp(16px,2.3vw,38px) clamp(15px,2.6vw,46px) clamp(13px,1.9vw,30px);
+    border-radius:clamp(16px,1.9vw,28px);overflow:hidden;
+    background:linear-gradient(180deg,#111925 0%,#0a1018 52%,#070c13 100%);
+    border:1px solid #2b3546;
+    box-shadow:0 30px 90px rgba(0,0,0,.72), inset 0 1px 0 rgba(255,255,255,.05);
+    animation:finPop .26s cubic-bezier(.2,.9,.25,1) both;
+  }
+  .fin-card::before{
+    content:'';position:absolute;left:0;right:0;top:0;height:6px;
+    background:linear-gradient(90deg,var(--c-home-text,#ccff00) 0 50%,var(--c-away-text,#ff3b30) 50% 100%);
+  }
+  .fin-top{display:flex;align-items:center;gap:clamp(8px,1vw,16px);flex-wrap:wrap}
+  .fin-badge{
+    display:inline-flex;align-items:center;padding:clamp(4px,.55vw,9px) clamp(11px,1.35vw,22px);
+    border-radius:999px;background:linear-gradient(180deg,#ffe27a 0%,#e3aa00 100%);color:#1b1300;
+    font-size:clamp(12px,1.35vw,26px);font-weight:900;letter-spacing:.24em;line-height:1.05;
+    box-shadow:0 6px 20px rgba(255,196,0,.28), inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .fin-meta{font-size:clamp(11px,1.05vw,17px);font-weight:800;color:#93a3ba;letter-spacing:.01em}
+  .fin-meta b{color:#e6eefb}
+  .fin-when{margin-left:auto;font-size:clamp(9.5px,.85vw,13.5px);font-weight:700;color:#66758c;white-space:nowrap}
+  /* 팀 영역 — 2행 그리드: 1행 모노그램+이름, 2행 점수(가운데 ':') → ':' 가 점수 높이의 한가운데에 정확히 선다 */
+  .fin-teams{
+    display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto;
+    align-items:center;justify-items:center;
+    column-gap:clamp(5px,1.3vw,24px);row-gap:clamp(1px,.5vh,8px);
+  }
+  .fin-head{display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.5vh,8px);min-width:0;max-width:100%}
+  .fin-head.home{grid-area:1/1}
+  .fin-head.away{grid-area:1/3}
+  .fin-namerow{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%}
+  .fin-mono{
+    flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+    width:clamp(30px,3.6vw,58px);height:clamp(30px,3.6vw,58px);border-radius:50%;overflow:hidden;
+    font-size:clamp(14px,1.7vw,26px);font-weight:900;line-height:1;letter-spacing:-.03em;
+    color:#0a0e13;text-shadow:0 1px 0 rgba(255,255,255,.36);
+    background:
+      radial-gradient(circle at 50% 20%,rgba(255,255,255,.42),rgba(255,255,255,0) 58%),
+      radial-gradient(circle at 50% 122%,rgba(0,0,0,.34),rgba(0,0,0,0) 62%),
+      var(--mc,#ccff00);
+    box-shadow:0 0 0 2px var(--mr,rgba(255,255,255,.3)), 0 6px 16px rgba(0,0,0,.5);
+  }
+  .fin-head.home .fin-mono{--mc:var(--c-home,#ccff00);--mr:var(--c-home-ring,rgba(255,255,255,.3))}
+  .fin-head.away .fin-mono{--mc:var(--c-away,#ff3b30);--mr:var(--c-away-ring,rgba(255,255,255,.3))}
+  .fin-tname{
+    max-width:100%;font-size:clamp(15px,1.9vw,34px);font-weight:900;letter-spacing:-.01em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .fin-tscore{
+    font-size:clamp(48px,9.4vw,152px);line-height:.9;font-weight:900;letter-spacing:-.04em;
+    font-variant-numeric:tabular-nums;text-align:center;
+  }
+  .fin-tscore.three{font-size:clamp(40px,7.6vw,124px)}
+  .fin-tscore.home{grid-area:2/1;color:var(--c-home-text,#ccff00);text-shadow:0 0 30px var(--c-home-glow,rgba(204,255,0,.5))}
+  .fin-tscore.away{grid-area:2/3;color:var(--c-away-text,#ff3b30);text-shadow:0 0 30px var(--c-away-glow,rgba(255,59,48,.5))}
+  .fin-teams.win-h .fin-tscore.away,
+  .fin-teams.win-a .fin-tscore.home{color:#aab9cd;text-shadow:none}
+  .fin-teams.win-h .fin-head.away .fin-tname,
+  .fin-teams.win-a .fin-head.home .fin-tname{color:#c2cddc}
+  .fin-win{
+    flex:0 0 auto;padding:2px 9px;border-radius:999px;border:1px solid #2f6b43;background:#12251a;color:#9df0b8;
+    font-size:clamp(9.5px,.85vw,14px);font-weight:900;letter-spacing:.1em;
+  }
+  .fin-win[hidden]{display:none !important}
+  .fin-colon{
+    grid-area:2/2;width:clamp(2px,.26vw,4px);height:clamp(50px,7.8vw,136px);border-radius:4px;
+    background:linear-gradient(180deg,rgba(93,115,145,0) 0%,#5d7391 26%,#5d7391 74%,rgba(93,115,145,0) 100%);
+  }
+  .fin-diff{
+    display:flex;align-items:center;justify-content:center;gap:clamp(6px,.9vw,14px);flex-wrap:wrap;
+    font-size:clamp(12px,1.2vw,20px);font-weight:900;color:#cfdaea;
+  }
+  .fin-diff>b{font-size:clamp(15px,1.55vw,27px);color:#ffd451;font-variant-numeric:tabular-nums}
+  .fin-verdict{
+    padding:3px 12px;border-radius:999px;border:1px solid #2f6b43;background:#12251a;color:#9df0b8;
+    font-size:clamp(10.5px,1vw,16px);font-weight:900;
+  }
+  .fin-verdict.tie{border-color:#3a4a63;background:#141d29;color:#b9c6d8}
+  .fin-quarts{display:flex;gap:clamp(3px,.6vw,9px);justify-content:center;flex-wrap:wrap}
+  .fin-q{
+    min-width:clamp(44px,5.4vw,82px);padding:clamp(3px,.5vh,7px) clamp(4px,.6vw,9px);
+    border-radius:9px;background:#0e1620;border:1px solid #1d2b3c;text-align:center;
+  }
+  .fin-q b{display:block;font-size:clamp(8.5px,.75vw,11.5px);font-weight:900;letter-spacing:.1em;color:#7c8ba1}
+  .fin-q span{font-size:clamp(12.5px,1.15vw,19px);font-weight:900;color:#e6eefb;font-variant-numeric:tabular-nums}
+  .fin-q.on{border-color:#3c5b86;background:#111f33}
+  .fin-q.z{opacity:.42}
+  .fin-acts{display:flex;gap:clamp(5px,.8vw,12px);justify-content:center;flex-wrap:wrap}
+  @media (max-width:560px){
+    .fin-acts{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  }
+  .fin-acts button{
+    height:clamp(38px,4.4vw,52px);padding:0 clamp(11px,1.4vw,22px);border-radius:12px;
+    background:#18222e;border:1px solid #2a3546;color:#e6edf7;
+    font-size:clamp(12px,1.1vw,17px);font-weight:900;-webkit-tap-highlight-color:transparent;
+  }
+  .fin-acts button:active{transform:translateY(1px);background:#1e2a39}
+  .fin-acts .fclose{
+    background:linear-gradient(180deg,#ff4b3e 0%,#c8241a 100%);border-color:#ff8b80;color:#fff;
+    box-shadow:0 6px 18px rgba(255,60,40,.35), inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .fin-acts .freset{background:#0f151f;color:#92a0b4}
+  .fin-acts .freset.armed{border-color:#ffc53d;color:#ffd77a;background:#241c05}
+  body.display-mode .fin-acts, body.record-mode .fin-acts{display:none !important}
+  /* 전광판은 멀리서 보므로 한 단계 더 크게 */
+  body.display-mode .fin-card{
+    width:min(1480px,100%);gap:clamp(8px,1.7vh,22px);
+    padding:clamp(18px,2.6vw,50px) clamp(18px,2.8vw,56px) clamp(16px,2.1vh,36px);
+  }
+  body.display-mode .fin-badge{font-size:clamp(14px,1.5vw,30px)}
+  body.display-mode .fin-meta{font-size:clamp(12px,1.15vw,20px)}
+  body.display-mode .fin-mono{width:clamp(40px,4.2vw,76px);height:clamp(40px,4.2vw,76px);font-size:clamp(18px,2vw,34px)}
+  body.display-mode .fin-tname{font-size:clamp(20px,2.3vw,46px)}
+  body.display-mode .fin-tscore{font-size:clamp(64px,10.4vw,200px)}
+  body.display-mode .fin-tscore.three{font-size:clamp(52px,8.4vw,168px)}
+  body.display-mode .fin-colon{height:clamp(60px,7.6vw,130px)}
+  body.display-mode .fin-q{min-width:clamp(60px,6.2vw,110px)}
+  @media (max-height:540px) and (orientation:landscape){
+    .fin-card{gap:5px;padding:11px 16px 9px}
+    .fin-tscore{font-size:clamp(30px,6.4vw,70px)}
+    .fin-mono{width:30px;height:30px;font-size:14px}
+    .fin-q{padding:2px 5px}
+    .fin-acts button{height:34px;font-size:12px}
+  }
+
+  .finbtn{
+    width:100%;height:50px;min-height:48px;flex:0 0 auto;border-radius:13px;
+    background:linear-gradient(180deg,#3a2c05 0%,#241a02 100%);
+    border:1px solid #a8842a;color:#ffe08a;
+    font-size:16px;font-weight:900;letter-spacing:.01em;
+    box-shadow:0 3px 0 #140f01, 0 6px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.10);
+    transition:transform .06s ease,box-shadow .06s ease;
+  }
+  .finbtn:active{background:linear-gradient(180deg,#4a3806 0%,#2c2003 100%);transform:translateY(2px);box-shadow:0 1px 0 #140f01, 0 3px 8px rgba(0,0,0,.4)}
+  .finbtn.armed{border-color:#ffc53d;color:#fff3cd}
 
   /* HOME ↔ AWAY 좌우 변경 — 큼직하고 누르기 쉽게 */
   .swapbtn{
@@ -2846,6 +2997,11 @@ apply(DATA);
   · v2.19.0: 📸 경기결과 PNG 저장 — 결과표 오버레이·결과 창에 `📸 PNG` 버튼, 파일명 [YYYYMMDD]_형광_VS_레드_결과.png
   · v2.19.0: ⚡ 발행도 초 경계로 — 상태 발행을 90ms(초당 11회) → 화면 초가 바뀌는 순간(초당 1회)으로,
     조작은 그대로 즉시. localStorage 동기 쓰기 90% 감소
+  · v2.21.0: 🏁 경기 종료 FINAL 결과 카드 — 4Q·OT 시계가 00:00 이고 이긴 팀이 있으면 휴식 대신
+    FINAL 배지·양 팀 최종 점수·득실차·쿼터별 득점을 1장으로 띄운다(동점이면 기존대로 OT/연장 휴식).
+    조작 패널 `🏁 경기 종료 · FINAL`·키보드 G 로도 열고, 하단 `📸 PNG 저장`(카드 한 장)
+    `📊 경기결과` `🔄 새 경기` `✕ 보드로 돌아가기`. 전광판·레코더·같은 기기 창에도 상태로 따라가고,
+    OBS 오버레이(?mode=obs)는 그대로 — 방송 화면에는 끼우지 않는다.
   · v2.20.0: 🫥 OBS 테마 3종을 투명도 조절이 가능한 심플·미니멀 디자인으로 교체 — 심플 바(가는 가로 띠) ·
     심플 필(가장 작은 캡슐) · 심플 블록(각진 판 + 팀 컬러 밑줄). 기본(default)은 CSS 무변경
   · v2.20.0: 🎚 오버레이 투명도 `--obs-op`(20~100%) — 설정 ⚙ 슬라이더 · `&op=70` · CAM WebView 의
@@ -3054,6 +3210,8 @@ apply(DATA);
 
     <button class="swapbtn" id="btnSwap" data-cmd="swap">⇄ HOME ↔ AWAY 좌우 변경</button>
 
+    <button class="finbtn" id="btnFinal" data-cmd="final" title="경기 종료 — FINAL 결과 카드 (키보드 G)">🏁 경기 종료 · FINAL</button>
+
     <div class="btnpair">
       <button class="resbtn" data-cmd="results">📊 경기결과 보기</button>
       <button class="resetbtn" data-cmd="settings">경기 리셋 · 시간 설정</button>
@@ -3209,6 +3367,7 @@ apply(DATA);
           <button class="chip" data-cmd="fs">⛶ 전체화면</button>
           <button class="chip" data-cmd="display">📺 출력용 창 열기</button>
           <button class="chip" data-cmd="results">📊 경기결과 보기</button>
+          <button class="chip" data-cmd="final">🏁 경기 종료 FINAL 카드</button>
           <button class="chip" data-cmd="record">🎥 녹화 모드 (1080p·720p)</button>
           <button class="chip" data-cmd="panel">☰ 조작 패널</button>
           <button class="chip" data-cmd="rot">🔄 180° 회전</button>
@@ -3565,7 +3724,8 @@ apply(DATA);
     rot: false,
     mirror: true,                 // 출력 화면 기본 = 반대 방향 (설정에서 '같은 방향' 전환 가능)
     layout: 'landscape',          // 출력 레이아웃: landscape(가로 16:9) / portrait(세로 9:16)
-    mode: 'play'                  // play(경기) / break(쿼터 사이 45초 휴식 카운트)
+    mode: 'play',                  // play(경기) / break(쿼터 사이 45초 휴식 카운트)
+    finalOn: false                 // v2.21.0 🏁 경기 종료 FINAL 결과 카드가 떠 있는가
   };
   var BREAK_MS = 45000;           // 쿼터 사이 자동 휴식 카운트 길이 (v2-14: 30초 → 45초)
   var gsDone = false;             // 이번 쿼터(풀타임)에서 "GAME START!!"를 이미 냈는가
@@ -4774,7 +4934,7 @@ apply(DATA);
       away:{ name:S.away.name, score:S.away.score, fouls:S.away.fouls, color:S.away.color },
       q:S.q, dur:S.dur, clock:Math.round(S.clock), shot:Math.round(S.shot),
       shotOn:S.shotOn, poss:S.poss, sound:S.sound, voice:S.voice, rot:S.rot, mirror:S.mirror,
-      layout:S.layout, mode:S.mode, running:running,
+      layout:S.layout, mode:S.mode, running:running, finalOn:!!S.finalOn,
       format:S.format, matchIdx:S.matchIdx, matchReset:S.matchReset, gameNo:S.gameNo,
       books:(function(){
         var o = {}; ensureBooks();
@@ -4816,7 +4976,7 @@ apply(DATA);
   var pubSigLast = '';
   function pubSig(){
     return JSON.stringify([S.home, S.away, S.q, S.dur, S.shotOn, S.poss, S.sound, S.voice, S.rot, S.mirror,
-      S.layout, S.mode, running, S.format, S.matchIdx, S.matchReset, S.gameNo, S.annVoice, S.matches, S.books]);
+      S.layout, S.mode, running, S.format, S.matchIdx, S.matchReset, S.gameNo, S.annVoice, S.matches, S.books, S.finalOn]);
   }
   function publish(skipStore){
     var pkt = statePacket();
@@ -4918,6 +5078,7 @@ apply(DATA);
       if(typeof s.mirror === 'boolean') S.mirror = s.mirror;
       if(s.layout === 'portrait' || s.layout === 'landscape') S.layout = s.layout;
       if(s.mode === 'break' || s.mode === 'play') S.mode = s.mode;
+      if(typeof s.finalOn === 'boolean') S.finalOn = s.finalOn;
       if(typeof s.running === 'boolean') running = s.running;
     } catch(e){}
     render();
@@ -4961,6 +5122,7 @@ apply(DATA);
           }
           st0.matchReset = false;
         }
+        if(st0 && typeof st0 === 'object') st0.finalOn = false;   /* v2.21.0: FINAL 카드는 화면을 새로 열면 닫힌 상태로 */
         applyRemote(st0);
         ensureMatchSelection();          // 3파전으로 저장돼 있는데 선택 경기가 없으면 1경기 자동 적용
       }
@@ -5347,6 +5509,7 @@ apply(DATA);
     paintTeam('away');
     paintClock();
     paintFsBtn();
+    paintFinal();
   }
 
   /* ================= 스케일 맞춤 (가로 1600×900 / 세로 900×1600) ================= */
@@ -5379,6 +5542,7 @@ apply(DATA);
   }
   function startTimer(){
     if(running) return;
+    if(S.finalOn) hideFinal();          /* FINAL 카드가 떠 있으면 보드로 돌아가고 시작 */
     if(S.clock <= 0){ S.clock = S.dur; gsDone = false; }
     if(S.shot <= 0) S.shot = 24000;
     S.shotOn = true;           // 경기 시계를 시작하면 샷클락도 함께 시작
@@ -5439,7 +5603,13 @@ apply(DATA);
     }
 
     if(gameEnded){
-      endQuarter();
+      /* v2.21.0: 마지막 쿼터(4Q·OT)가 끝나고 이긴 팀이 있으면 휴식 대신 FINAL 결과 카드로 닫는다.
+         동점이면 OT·연장을 이어 갈 수 있게 기존대로 휴식 카운트로 넘긴다. */
+      if(S.q >= 3 && S.home.score !== S.away.score){
+        showFinal();
+      } else {
+        endQuarter();
+      }
       return;
     }
     stopTickerIfIdle();
@@ -5508,6 +5678,7 @@ apply(DATA);
   }
   function setQuarter(i){
     var q = Math.max(0, Math.min(4, i));
+    if(S.finalOn) hideFinal();                      /* 종료 카드가 떠 있으면 새 쿼터 준비로 복귀 */
     if(q !== S.q){
       storeCurrentScore();                     // 떠나는 쿼터 점수를 그 쿼터 칸에 보관
       S.q = q;
@@ -5524,6 +5695,7 @@ apply(DATA);
     render(); save(); publish();
   }
   function nextQuarter(){
+    if(S.finalOn) hideFinal();
     if(S.mode === 'break' && koTimer){ clearTimeout(koTimer); koTimer = null; }
     stopMusic(0.25);
     S.mode = 'play';
@@ -5642,7 +5814,7 @@ apply(DATA);
   function confirmReset(el){
     armConfirm(el, '한 번 더 누르면 전체 리셋', function(){
       var before = snapKeys(['home', 'away', 'q', 'dur', 'clock', 'shot', 'shotOn', 'mode', 'poss',
-                             'matchIdx', 'gameNo', 'books', 'matches'],
+                             'matchIdx', 'gameNo', 'books', 'matches', 'finalOn'],
                             function(){ return { running: !!running, gsDone: !!gsDone }; });
       resetGame();
       showUndo('경기를 리셋했어요', function(){
@@ -5795,6 +5967,7 @@ apply(DATA);
     return true;
   }
   function applyMatch(i, plain){
+    if(S.finalOn) hideFinal();
     var m = S.matches[i] || MATCH_PRESET[i];
     if(!m) return;
     storeCurrentScore();                       // 떠나는 경기의 그 쿼터 점수를 먼저 보관
@@ -5825,6 +5998,7 @@ apply(DATA);
   function applyGame(n){
     n = Math.max(1, Math.min(4, n | 0));
     if(n === S.gameNo) return;
+    if(S.finalOn) hideFinal();
     storeCurrentScore();
     S.gameNo = n;
     restoreQuarter();
@@ -5844,6 +6018,7 @@ apply(DATA);
     setTimeout(function(){ if(S.sound) fxFire('annThree'); }, 60);
   }
   function setDur(min){
+    if(S.finalOn) hideFinal();
     S.dur = min * 60000;
     S.clock = S.dur;
     gsDone = false;
@@ -5884,6 +6059,7 @@ apply(DATA);
     S.gameNo = 1;
     S.books = {};
     running = false;
+    S.finalOn = false;
     resetCountdown(true);
     render(); save(); publish();
     closeModal();
@@ -6135,7 +6311,7 @@ apply(DATA);
     /* 발자취 */
     var fy = cv.height - PAD + 6;
     ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.19.0', PAD, fy);
+    ctx.fillText('STEPBACK SCOREBOARD v2.21.0', PAD, fy);
     ctx.textAlign = 'right';
     ctx.fillText(M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터', W - PAD, fy);
     return cv;
@@ -6288,7 +6464,7 @@ apply(DATA);
                '· 아직 진행하지 않은 쿼터는 —로 표시하고, 팀 전적은 기록이 없는 경기를 빼고 집계합니다.<br>' +
                '· 점수가 바뀌면 이 창도 즉시 갱신됩니다(직접 호출 + postMessage + 400ms 폴링).</p>';
 
-    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.19.0</span><span>' +
+    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.21.0</span><span>' +
                (M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터') + '</span></div>';
 
     var tpl = document.getElementById('resClientTpl');
@@ -6421,6 +6597,310 @@ apply(DATA);
     resWin = null;
     resOvRender(resModel());
     resOvBuild().hidden = false;
+  }
+
+  /* ================= 🏁 v2.21.0 경기 종료 FINAL 결과 카드 =================
+     · 부르는 길 3가지 — ① 마지막 쿼터(4Q·OT) 시계가 00:00 에 닿고 이긴 팀이 있을 때
+       ② 조작 패널 `🏁 경기 종료 · FINAL` ③ 키보드 G
+     · 보여 주는 것 — FINAL 배지 · 양 팀 이름/모노그램/최종 점수 · 득실차와 승자 · 쿼터별 득점 한 줄
+     · 화면은 전광판(?mode=display)·같은 기기 창까지 상태(finalOn)로 함께 따라온다.
+       OBS 오버레이(?mode=obs)·녹화 화면(?mode=record)은 지금 그대로 — 그 화면에는 카드를 그리지 않는다.
+     · 스크린샷용으로 그대로 두고, 하단 `📸 PNG 저장` 으로 카드 한 장을 파일로도 받는다.
+     ==================================================================== */
+  var finOvEl = null, finSig = '';
+  function finRound(){ return (S.q >= 4) ? 'OT' : (S.q + 1) + 'Q'; }
+  function finMatchLabel(){
+    if(S.format === '3' && S.matchIdx >= 0 && S.matchIdx <= 2) return '3파전 · ' + matchLabel(S.matchIdx);
+    return '2파전 · ' + S.gameNo + '경기';
+  }
+  function finModel(){
+    try { storeCurrentScore(); } catch(e){}
+    var C;
+    try { C = resChain(bookFor(scoreBookKey())); } catch(e){ C = { qs: [], last: -1 }; }
+    var h = S.home.score, a = S.away.score, d = h - a;
+    var winner = (d > 0) ? 'home' : ((d < 0) ? 'away' : 'none');
+    var hname = S.home.name || 'HOME', aname = S.away.name || 'AWAY';
+    return {
+      round: finRound(), match: finMatchLabel(),
+      home:{ name:hname, score:h }, away:{ name:aname, score:a },
+      diff: d, margin: Math.abs(d), winner: winner,
+      verdict: (winner === 'none') ? '무승부' : ((winner === 'home' ? hname : aname) + ' 승'),
+      qs: C.qs || [], last: (typeof C.last === 'number' ? C.last : -1),
+      when: pad2(new Date().getMonth() + 1) + '.' + pad2(new Date().getDate()) + ' ' +
+            pad2(new Date().getHours()) + ':' + pad2(new Date().getMinutes())
+    };
+  }
+  function finOvBuild(){
+    if(finOvEl) return finOvEl;
+    var d = document.createElement('div');
+    d.id = 'finOv';
+    d.hidden = true;
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-label', '경기 종료 결과');
+    d.innerHTML =
+      '<div class="fin-card">' +
+        '<div class="fin-top"><span class="fin-badge">FINAL</span>' +
+          '<span class="fin-meta" id="finMeta"></span><span class="fin-when" id="finWhen"></span></div>' +
+        '<div class="fin-teams" id="finTeams">' +
+          '<div class="fin-head home" id="finHome">' +
+            '<span class="fin-mono" id="finHomeMono">형</span>' +
+            '<span class="fin-namerow"><span class="fin-tname" id="finHomeName">형광</span>' +
+              '<span class="fin-win" id="finHomeWin" hidden>승</span></span>' +
+          '</div>' +
+          '<span aria-hidden="true"></span>' +
+          '<div class="fin-head away" id="finAway">' +
+            '<span class="fin-mono" id="finAwayMono">레</span>' +
+            '<span class="fin-namerow"><span class="fin-tname" id="finAwayName">레드</span>' +
+              '<span class="fin-win" id="finAwayWin" hidden>승</span></span>' +
+          '</div>' +
+          '<span class="fin-tscore home" id="finHomeScore">0</span>' +
+          '<span class="fin-colon" role="separator" aria-hidden="true"></span>' +
+          '<span class="fin-tscore away" id="finAwayScore">0</span>' +
+        '</div>' +
+        '<div class="fin-diff"><span>득실차</span><b id="finDiff">±0</b><span class="fin-verdict" id="finVerdict">무승부</span></div>' +
+        '<div class="fin-quarts" id="finQuarts"></div>' +
+        '<div class="fin-acts">' +
+          '<button type="button" data-cmd="fin-png" aria-label="FINAL 카드를 PNG 이미지로 저장">📸 PNG 저장</button>' +
+          '<button type="button" data-cmd="fin-results">📊 경기결과</button>' +
+          '<button type="button" class="freset" data-cmd="fin-reset">🔄 새 경기</button>' +
+          '<button type="button" class="fclose" data-cmd="fin-close">✕ 보드로 돌아가기</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(d);
+    finOvEl = d;
+    return d;
+  }
+  function finQ(id){ return finOvEl ? finOvEl.querySelector('#' + id) : null; }
+  function paintFinal(){
+    /* OBS 오버레이(?mode=obs)와 녹화 화면(?mode=record)은 지금 그대로 — 카메라 위에 카드를 끼우지 않는다.
+       (전광판·컨트롤·같은 기기 창에서만 뜨고, 녹화는 기존 스코어바 그대로 끝난다) */
+    if(obsMode || recMode){
+      if(finOvEl && !finOvEl.hidden) finOvEl.hidden = true;
+      return;
+    }
+    if(!S.finalOn){
+      if(finOvEl && !finOvEl.hidden) finOvEl.hidden = true;
+      finSig = '';
+      return;
+    }
+    var ov = finOvBuild();
+    var M = finModel();
+    ov.hidden = false;
+    var sig = JSON.stringify(M) + '|' + teamColorId('home') + teamColorId('away');
+    if(sig === finSig) return;
+    finSig = sig;
+    var meta = finQ('finMeta');
+    if(meta) meta.innerHTML = '<b>' + resEsc(M.round) + '</b> 종료 · ' + resEsc(M.match);
+    var when = finQ('finWhen');
+    if(when) when.textContent = M.when + ' 기준';
+    var teamsEl = finQ('finTeams');
+    if(teamsEl) teamsEl.className = 'fin-teams ' + (M.winner === 'home' ? 'win-h' : (M.winner === 'away' ? 'win-a' : 'win-t'));
+    setTxt(finQ('finHomeName'), M.home.name);
+    setTxt(finQ('finAwayName'), M.away.name);
+    setTxt(finQ('finHomeMono'), monoLetter(M.home.name, 'home'));
+    setTxt(finQ('finAwayMono'), monoLetter(M.away.name, 'away'));
+    var hs = finQ('finHomeScore'), as2 = finQ('finAwayScore');
+    if(hs){ hs.textContent = String(M.home.score); hs.classList.toggle('three', String(M.home.score).length > 2); }
+    if(as2){ as2.textContent = String(M.away.score); as2.classList.toggle('three', String(M.away.score).length > 2); }
+    var hw = finQ('finHomeWin'), aw = finQ('finAwayWin');
+    if(hw) hw.hidden = (M.winner !== 'home');
+    if(aw) aw.hidden = (M.winner !== 'away');
+    setTxt(finQ('finDiff'), (M.margin > 0 ? '+' + M.margin : '±0'));
+    var vd = finQ('finVerdict');
+    if(vd){ vd.textContent = M.verdict; vd.classList.toggle('tie', M.winner === 'none'); }
+    var qs = finQ('finQuarts');
+    if(qs){
+      var out = '', ql = ['1Q', '2Q', '3Q', '4Q', 'OT'];
+      for(var i = 0; i < 5; i++){
+        var q = M.qs[i] || {};
+        var z = !q.played;
+        out += '<div class="fin-q' + (z ? ' z' : (i === M.last ? ' on' : '')) + '"><b>' + ql[i] + '</b><span>' +
+               (z ? '—' : (q.h + ':' + q.a)) + '</span></div>';
+      }
+      qs.innerHTML = out;
+    }
+  }
+  function finSfx(){
+    if(!S.sound) return;
+    buzzEnd();                                       /* 경기 종료 버저 */
+    setTimeout(function(){ try { fxFire('applause'); } catch(e){} }, 720);
+  }
+  /* 경기 종료 카드를 띄우고 시계·샷클락을 멈춘다 (자동·수동 공통) */
+  function showFinal(){
+    if(isDisplay) return;                            /* 전광판은 컨트롤의 상태를 받아 그리기만 한다 */
+    if(S.finalOn) return;
+    if(S.mode === 'break'){
+      if(koTimer){ clearTimeout(koTimer); koTimer = null; }
+      try { cancelSpeech(); } catch(e){}
+      try { stopMusic(0.25); } catch(e){}
+    }
+    running = false;
+    S.shotOn = false;
+    S.mode = 'play';
+    try { resetCountdown(true); } catch(e){}
+    try { stopCountClip(); } catch(e){}
+    S.finalOn = true;
+    finSig = '';
+    render(); save(); publish();
+    finSfx();
+  }
+  function hideFinal(){
+    if(!S.finalOn) return;
+    S.finalOn = false;
+    finSig = '';
+    render(); save(); publish();
+  }
+
+  /* ---------- 📸 FINAL 카드 PNG — 캡처 없이 카드 한 장을 파일로 ----------
+     · 결과표 PNG(resPng*)와 같은 방식(라이브러리 0, canvas 직접) — 오프라인·content:// 에서도 동작
+     · 파일명 [YYYYMMDD]_FINAL_형광_VS_레드.png */
+  function finPngName(M){
+    var d = new Date();
+    var ymd = String(d.getFullYear()) + pad2(d.getMonth() + 1) + pad2(d.getDate());
+    return '[' + ymd + ']_FINAL_' + resPngSafe(M.home.name, 'HOME') + '_VS_' + resPngSafe(M.away.name, 'AWAY') + '.png';
+  }
+  function finPngTexColor(id){
+    var c = COLORS[id] || COLORS.neon;
+    return (id === 'black') ? '#e6ecf5' : c.hex;
+  }
+  function finPngCanvas(M){
+    var W = 1600, H = 1000;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0d1622'); bg.addColorStop(.5, '#070c14'); bg.addColorStop(1, '#05080d');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    var hid = teamColorId('home'), aid = teamColorId('away');
+    var hc = (COLORS[hid] || {}).hex || '#ccff00', ac = (COLORS[aid] || {}).hex || '#ff3b30';
+    if(hid === 'black') hc = '#cbd5e1';
+    if(aid === 'black') ac = '#cbd5e1';
+    ctx.fillStyle = hc; ctx.fillRect(0, 0, W / 2, 10);
+    ctx.fillStyle = ac; ctx.fillRect(W / 2, 0, W / 2, 10);
+
+    /* 상단 — STEPBACK · GAME RESULT / FINAL 배지 */
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    try { ctx.letterSpacing = '10px'; } catch(e){}
+    ctx.fillStyle = '#6c7a90'; ctx.font = resPngF(26, 900);
+    ctx.fillText('STEPBACK · GAME RESULT', 76, 96);
+    try { ctx.letterSpacing = '0px'; } catch(e){}
+    var bw = 250, bh = 66, bx2 = W - 76 - bw, by2 = 58;
+    var bgold = ctx.createLinearGradient(bx2, by2, bx2, by2 + bh);
+    bgold.addColorStop(0, '#ffe27a'); bgold.addColorStop(1, '#e3aa00');
+    ctx.fillStyle = bgold; recRR(ctx, bx2, by2, bw, bh, 33); ctx.fill();
+    ctx.fillStyle = '#1b1300'; ctx.font = resPngF(34, 900);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    try { ctx.letterSpacing = '8px'; } catch(e){}
+    ctx.fillText('FINAL', bx2 + bw / 2 + 4, by2 + bh / 2 + 1);
+    try { ctx.letterSpacing = '0px'; } catch(e){}
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+    /* 라운드 · 경기 구분 */
+    ctx.fillStyle = '#8fa0b8'; ctx.font = resPngF(32, 900);
+    ctx.fillText(M.round + ' 종료 · ' + M.match, 76, 178);
+
+    /* 팀 — 모노그램 · 이름 · 점수 */
+    var cy = 300, col = { h: W * 0.27, a: W * 0.73 };
+    function team(cx, name, score, id, key, isWin){
+      ctx.textAlign = 'center';
+      ctx.beginPath(); ctx.arc(cx, cy - 20, 54, 0, Math.PI * 2);
+      ctx.fillStyle = (COLORS[id] || {}).hex || '#ccff00'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#0a0e13'; ctx.font = resPngF(46, 900); ctx.textBaseline = 'middle';
+      ctx.fillText(monoLetter(name, key), cx, cy - 16);
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = isWin ? '#eef3fb' : '#c2cddc'; ctx.font = resPngF(50, 900);
+      ctx.fillText(name, cx, cy + 88);
+      ctx.fillStyle = isWin ? finPngTexColor(id) : '#a9b8cc';
+      ctx.font = resPngN(190, 900);
+      ctx.fillText(String(score), cx, cy + 268);
+    }
+    team(col.h, M.home.name, M.home.score, hid, 'home', M.winner === 'home');
+    team(col.a, M.away.name, M.away.score, aid, 'away', M.winner === 'away');
+    /* 가운데 세로 구분선 (점수 높이의 한가운데) */
+    var lg = ctx.createLinearGradient(0, cy + 120, 0, cy + 270);
+    lg.addColorStop(0, 'rgba(93,115,145,0)'); lg.addColorStop(.3, '#5d7391');
+    lg.addColorStop(.7, '#5d7391'); lg.addColorStop(1, 'rgba(93,115,145,0)');
+    ctx.fillStyle = lg; recRR(ctx, W / 2 - 3, cy + 120, 6, 150, 3); ctx.fill();
+
+    /* 득실차 · 승자 */
+    var dy = 672;
+    ctx.font = resPngF(34, 900); ctx.textBaseline = 'middle';
+    var dt = '득실차 ', dv = (M.margin > 0 ? '+' + M.margin : '±0');
+    var dw = ctx.measureText(dt).width;
+    ctx.font = resPngN(46, 900);
+    var dvw = ctx.measureText(dv).width;
+    ctx.font = resPngF(32, 900);
+    var vw = ctx.measureText(M.verdict).width + 52;
+    var total = dw + 14 + dvw + 26 + vw;
+    var dxx = (W - total) / 2;
+    ctx.textAlign = 'left'; ctx.fillStyle = '#cfdaea'; ctx.font = resPngF(34, 900);
+    ctx.fillText(dt, dxx, dy);
+    ctx.fillStyle = '#ffd451'; ctx.font = resPngN(46, 900);
+    ctx.fillText(dv, dxx + dw + 14, dy);
+    var vx = dxx + dw + 14 + dvw + 26;
+    ctx.fillStyle = (M.winner === 'none') ? '#141d29' : '#12251a';
+    recRR(ctx, vx, dy - 27, vw, 54, 27); ctx.fill();
+    ctx.strokeStyle = (M.winner === 'none') ? '#3a4a63' : '#2f6b43'; ctx.lineWidth = 2;
+    recRR(ctx, vx, dy - 27, vw, 54, 27); ctx.stroke();
+    ctx.fillStyle = (M.winner === 'none') ? '#b9c6d8' : '#9df0b8';
+    ctx.font = resPngF(32, 900); ctx.textAlign = 'center';
+    ctx.fillText(M.verdict, vx + vw / 2, dy + 1);
+    ctx.textBaseline = 'alphabetic';
+
+    /* 쿼터 한 줄 */
+    var ql = ['1Q', '2Q', '3Q', '4Q', 'OT'], cw = 176, cgap = 14;
+    var qw = ql.length * cw + (ql.length - 1) * cgap;
+    var qx = (W - qw) / 2, qy = 752;
+    for(var i = 0; i < ql.length; i++){
+      var q = M.qs[i] || {}, z = !q.played, x0 = qx + i * (cw + cgap);
+      ctx.fillStyle = (i === M.last && !z) ? '#111f33' : '#0e1620';
+      recRR(ctx, x0, qy, cw, 92, 16); ctx.fill();
+      ctx.strokeStyle = (i === M.last && !z) ? '#3c5b86' : '#1d2b3c'; ctx.lineWidth = 2;
+      recRR(ctx, x0, qy, cw, 92, 16); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#7c8ba1'; ctx.font = resPngF(24, 900);
+      ctx.fillText(ql[i], x0 + cw / 2, qy + 30);
+      ctx.fillStyle = z ? '#39485c' : '#e6eefb'; ctx.font = resPngF(36, 900);
+      ctx.fillText(z ? '—' : (q.h + ':' + q.a), x0 + cw / 2, qy + 64);
+    }
+    ctx.textBaseline = 'alphabetic';
+
+    /* 발자취 */
+    ctx.textAlign = 'left'; ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
+    ctx.fillText('STEPBACK SCOREBOARD v2.21.0', 76, H - 48);
+    ctx.textAlign = 'right';
+    ctx.fillText(M.when + ' 기준 · ' + M.round + ' 종료', W - 76, H - 48);
+    return cv;
+  }
+  function finPngSave(){
+    var M = finModel(), name = finPngName(M), cv;
+    try { cv = finPngCanvas(M); } catch(e){ return ''; }
+    try {
+      if(cv.toBlob){
+        cv.toBlob(function(blob){
+          if(!blob){ resPngDownloadURL(cv.toDataURL('image/png'), name); return; }
+          var url = URL.createObjectURL(blob);
+          resPngDownloadURL(url, name);
+          setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(e){} }, 8000);
+        }, 'image/png');
+      } else {
+        resPngDownloadURL(cv.toDataURL('image/png'), name);
+      }
+    } catch(e){
+      try { resPngDownloadURL(cv.toDataURL('image/png'), name); } catch(e2){ return ''; }
+    }
+    return name;
+  }
+  function finPngClick(btn){
+    var name = finPngSave();
+    if(btn){
+      var old = btn.getAttribute('data-lbl') || btn.textContent;
+      btn.setAttribute('data-lbl', old);
+      btn.textContent = name ? '✓ 저장' : '✕ 실패';
+      setTimeout(function(){ btn.textContent = old; }, 2200);
+    }
+    return name;
   }
 
   /* ================= 출력 ================= */
@@ -6681,6 +7161,11 @@ apply(DATA);
         case 'fs':           toggleFS(); break;
         case 'display':      openDisplay(); break;
         case 'results':      openResults(); break;
+        case 'final':        showFinal(); break;
+        case 'fin-close':    hideFinal(); break;
+        case 'fin-results':  openResults(); break;
+        case 'fin-png':      finPngClick(el); break;
+        case 'fin-reset':    confirmReset(el); break;
         case 'record':       openRecord(); break;
         case 'match-order':  rotateMatches(); break;
         case 'rot':          S.rot = !S.rot; render(); save(); publish(); break;
@@ -6819,7 +7304,8 @@ apply(DATA);
       case '0': addScore('away', -1); break;
       case 'h': case 'H': togglePanel(); break;
       case 'f': case 'F': e.preventDefault(); toggleFS(); break;
-      case 'Escape': closeModal(); break;
+      case 'g': case 'G': e.preventDefault(); if(S.finalOn) hideFinal(); else showFinal(); break;
+      case 'Escape': if(S.finalOn) hideFinal(); else closeModal(); break;
     }
   });
 
