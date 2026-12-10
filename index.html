@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>STEPBACK SCOREBOARD · 전자점수판 v2.21.0</title>
+<title>STEPBACK SCOREBOARD · 전자점수판 v2.22.0</title>
 <!-- 오버레이 모드(?mode=obs)는 첫 페인트부터 배경이 투명해야 방송 화면에 검은 판이 스치지 않는다 -->
 <script>try{var q=location.search;if(/([?&])(mode=obs|obs=1)(&|$)/.test(q)){document.documentElement.className+=' obs-html';}var tm=/([?&])theme=([a-z]+)/.exec(q),th=tm?tm[2]:null;if(!th){try{th=localStorage.getItem('bball_sb2_obs_theme');}catch(e){}}if(!/^(default|broadcast|pill|bold)$/.test(th||''))th='default';document.documentElement.setAttribute('data-obtheme',th);var om=/([?&])op=(\d{1,3})/.exec(q),op=om?parseInt(om[2],10):null;if(op===null||isNaN(op)){try{var ov=localStorage.getItem('bball_sb2_obs_op');op=ov?parseInt(ov,10):null;}catch(e){op=null;}}if(op===null||isNaN(op)){op=85;}else{if(op<20)op=20;if(op>100)op=100;}document.documentElement.style.setProperty('--obs-op',(op/100).toFixed(2));document.documentElement.setAttribute('data-obop',String(op));}catch(e){}</script>
 <style>
@@ -2997,6 +2997,14 @@ apply(DATA);
   · v2.19.0: 📸 경기결과 PNG 저장 — 결과표 오버레이·결과 창에 `📸 PNG` 버튼, 파일명 [YYYYMMDD]_형광_VS_레드_결과.png
   · v2.19.0: ⚡ 발행도 초 경계로 — 상태 발행을 90ms(초당 11회) → 화면 초가 바뀌는 순간(초당 1회)으로,
     조작은 그대로 즉시. localStorage 동기 쓰기 90% 감소
+  · v2.22.0: 🔒 FINAL 카드가 떠 있는 동안 점수·쿼터 단축키를 잠근다 — 카드 뒤 보드 점수만 바뀌어
+    카드 숫자와 어긋나던 문제(12/10 U-2). 카드 상태에서는 `G`(닫기)·`Esc`(닫기)만 통과
+  · v2.22.0: 📱 FINAL 카드 세로 1080×1920 PNG — 인스타·단톡 공유용. `📱 세로 PNG` 버튼을 더하고
+    파일명은 [YYYYMMDD]_FINAL_형광_VS_레드_9x16.png(기존 `📸 PNG` 가로 1600×1000 과 함께 선택)
+  · v2.22.0: 🗣 경기 종료 멘트 — FINAL 카드가 뜨는 순간 "경기 종료, 수고하셨습니다"를 카운트 음성
+    설정(S.voice)대로 한 번 읽는다(꺼져 있으면 조용히 넘어간다)
+  · v2.22.0: 💾 같은 기기 BroadcastChannel 이 살아 있으면 localStorage 상태 쓰기를 10초에 1회로
+    줄인다(2시간 경기 저장 쓰기 약 7,200 → 720회). BC 가 없는 브라우저는 기존처럼 매번
   · v2.21.0: 🏁 경기 종료 FINAL 결과 카드 — 4Q·OT 시계가 00:00 이고 이긴 팀이 있으면 휴식 대신
     FINAL 배지·양 팀 최종 점수·득실차·쿼터별 득점을 1장으로 띄운다(동점이면 기존대로 OT/연장 휴식).
     조작 패널 `🏁 경기 종료 · FINAL`·키보드 G 로도 열고, 하단 `📸 PNG 저장`(카드 한 장)
@@ -4989,15 +4997,29 @@ apply(DATA);
         try { displayWin.postMessage(pkt, '*'); } catch(e){}
       }
     }
-    if(!skipStore && isSender()){
-      try { var raw = JSON.stringify(pkt); localStorage.setItem(BUS, raw); lastBusRaw = raw; } catch(e){}
-    }
+    if(!skipStore && isSender()) busStore(pkt);
     /* 📡 다른 기기(오버레이)로도 같은 상태를 흘려보낸다 — 원격이 꺼져 있으면 즉시 반환 */
     rmPublishState(immediate, pkt);
     /* 📊 경기결과 보기 창이 떠 있으면 실시간으로 최신 기록 반영 */
     if(!isDisplay) resPush(false);
     pubSecSig = pubSecKey();                  // 이번에 내보낸 '화면 초'를 기억 (v2.19.0 초 경계 발행)
   }
+  /* v2.22.0 (T-3): localStorage 상태 쓰기 절감
+     · 같은 기기 창끼리는 BroadcastChannel 로 0ms 에 상태가 건너간다 → BUS 쓰기는
+       'storage 이벤트가 막히는 브라우저'를 위한 보조 통로이므로, BC 가 살아 있으면 10초에 1회만 쓴다.
+       (경기 2시간 기준 저장 쓰기 약 7,200 → 720회)
+     · BC 가 없으면(구형·차단) 지금처럼 매번 쓴다 — 동기화가 먼저다.
+     · 페이지를 닫을 때는 마지막 상태를 한 번 더 써서, 새로 고침·재접속이 최신 상태를 읽게 한다. */
+  var BUS_STORE_GAP = 10000, busStoreAt = 0;
+  function bcAlive(){ try { return !!(typeof bc !== 'undefined' && bc); } catch(e){ return false; } }
+  function busStore(pkt){
+    var now = Date.now();
+    if(bcAlive() && (now - busStoreAt) < BUS_STORE_GAP) return;
+    try { var raw = JSON.stringify(pkt); localStorage.setItem(BUS, raw); lastBusRaw = raw; busStoreAt = now; } catch(e){}
+  }
+  window.addEventListener('pagehide', function(){
+    try { if(isSender()){ localStorage.setItem(BUS, JSON.stringify(statePacket())); } } catch(e){}
+  });
   /* v2.19.0 성능 — 발행도 초 경계로
      · 지금까지는 90ms 마다(초당 약 11회) 상태 전체(JSON 900여 자)를 localStorage 에 동기 쓰기 했다
      · 이제 '화면에 보이는 초'(경기시계·샷클락)가 바뀐 순간에만 발행 → 초당 1회
@@ -6311,7 +6333,7 @@ apply(DATA);
     /* 발자취 */
     var fy = cv.height - PAD + 6;
     ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.21.0', PAD, fy);
+    ctx.fillText('STEPBACK SCOREBOARD v2.22.0', PAD, fy);
     ctx.textAlign = 'right';
     ctx.fillText(M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터', W - PAD, fy);
     return cv;
@@ -6464,7 +6486,7 @@ apply(DATA);
                '· 아직 진행하지 않은 쿼터는 —로 표시하고, 팀 전적은 기록이 없는 경기를 빼고 집계합니다.<br>' +
                '· 점수가 바뀌면 이 창도 즉시 갱신됩니다(직접 호출 + postMessage + 400ms 폴링).</p>';
 
-    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.21.0</span><span>' +
+    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.22.0</span><span>' +
                (M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터') + '</span></div>';
 
     var tpl = document.getElementById('resClientTpl');
@@ -6660,7 +6682,8 @@ apply(DATA);
         '<div class="fin-diff"><span>득실차</span><b id="finDiff">±0</b><span class="fin-verdict" id="finVerdict">무승부</span></div>' +
         '<div class="fin-quarts" id="finQuarts"></div>' +
         '<div class="fin-acts">' +
-          '<button type="button" data-cmd="fin-png" aria-label="FINAL 카드를 PNG 이미지로 저장">📸 PNG 저장</button>' +
+          '<button type="button" data-cmd="fin-png" aria-label="FINAL 카드를 가로 PNG 이미지로 저장">📸 PNG 저장</button>' +
+          '<button type="button" data-cmd="fin-pngv" aria-label="FINAL 카드를 세로 1080×1920 PNG 로 저장">📱 세로 PNG</button>' +
           '<button type="button" data-cmd="fin-results">📊 경기결과</button>' +
           '<button type="button" class="freset" data-cmd="fin-reset">🔄 새 경기</button>' +
           '<button type="button" class="fclose" data-cmd="fin-close">✕ 보드로 돌아가기</button>' +
@@ -6744,6 +6767,12 @@ apply(DATA);
     finSig = '';
     render(); save(); publish();
     finSfx();
+    /* v2.22.0 (T-2): 마감 멘트 — 카드가 뜨고 0.9초 뒤에 한 번 읽는다.
+       · 음성 설정(S.voice)을 그대로 존중한다(꺼져 있으면 speakKo 가 바로 false 로 빠진다)
+       · 카드를 닫거나 새 경기를 시작하면 guard 가 false 가 되어 읽지 않는다 */
+    try {
+      speakKo('경기 종료, 수고하셨습니다', 900, function(){ return !!S.finalOn; });
+    } catch(e){}
   }
   function hideFinal(){
     if(!S.finalOn) return;
@@ -6869,7 +6898,7 @@ apply(DATA);
 
     /* 발자취 */
     ctx.textAlign = 'left'; ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.21.0', 76, H - 48);
+    ctx.fillText('STEPBACK SCOREBOARD v2.22.0', 76, H - 48);
     ctx.textAlign = 'right';
     ctx.fillText(M.when + ' 기준 · ' + M.round + ' 종료', W - 76, H - 48);
     return cv;
@@ -6895,6 +6924,152 @@ apply(DATA);
   }
   function finPngClick(btn){
     var name = finPngSave();
+    if(btn){
+      var old = btn.getAttribute('data-lbl') || btn.textContent;
+      btn.setAttribute('data-lbl', old);
+      btn.textContent = name ? '✓ 저장' : '✕ 실패';
+      setTimeout(function(){ btn.textContent = old; }, 2200);
+    }
+    return name;
+  }
+
+  /* ---------- 📱 v2.22.0 세로 FINAL PNG (1080×1920) — SNS 공유용 ----------
+     · 가로 PNG 와 같은 데이터·같은 색만 쓰고 배치만 9:16 으로 다시 잡았다(캔버스 직접 · 라이브러리 0)
+     · 인스타 스토리·카톡 공유에서 그대로 보이도록 위에서 아래로 팀 두 개를 쌓는다
+     · 파일명 [YYYYMMDD]_FINAL_형광_VS_레드_9x16.png */
+  function finPngNameV(M){
+    var d = new Date();
+    var ymd = String(d.getFullYear()) + pad2(d.getMonth() + 1) + pad2(d.getDate());
+    return '[' + ymd + ']_FINAL_' + resPngSafe(M.home.name, 'HOME') + '_VS_' + resPngSafe(M.away.name, 'AWAY') + '_9x16.png';
+  }
+  function finPngCanvasV(M){
+    var W = 1080, H = 1920, MID = W / 2;
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    var hid = teamColorId('home'), aid = teamColorId('away');
+    var hc = (COLORS[hid] || {}).hex || '#ccff00', ac = (COLORS[aid] || {}).hex || '#ff3b30';
+    if(hid === 'black') hc = '#cbd5e1';
+    if(aid === 'black') ac = '#cbd5e1';
+
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0e1826'); bg.addColorStop(.45, '#070d16'); bg.addColorStop(1, '#04070c');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    /* 위·아래 팀 컬러 띠 + 가운데 은은한 빛 */
+    ctx.fillStyle = hc; ctx.fillRect(0, 0, MID, 12);
+    ctx.fillStyle = ac; ctx.fillRect(MID, 0, MID, 12);
+    ctx.fillStyle = ac; ctx.fillRect(MID, H - 12, MID, 12);
+    ctx.fillStyle = hc; ctx.fillRect(0, H - 12, MID, 12);
+    var glow = ctx.createRadialGradient(MID, 620, 40, MID, 620, 780);
+    glow.addColorStop(0, 'rgba(80,120,180,.16)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+
+    /* 상단 — 워드마크 · FINAL 배지 · 라운드 */
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    try { ctx.letterSpacing = '9px'; } catch(e){}
+    ctx.fillStyle = '#6c7a90'; ctx.font = resPngF(26, 900);
+    ctx.fillText('STEPBACK · GAME RESULT', MID + 4, 128);
+    try { ctx.letterSpacing = '0px'; } catch(e){}
+    var bw = 300, bh = 78, bx = MID - bw / 2, by = 176;
+    var bgold = ctx.createLinearGradient(bx, by, bx, by + bh);
+    bgold.addColorStop(0, '#ffe27a'); bgold.addColorStop(1, '#e3aa00');
+    ctx.fillStyle = bgold; recRR(ctx, bx, by, bw, bh, 39); ctx.fill();
+    ctx.fillStyle = '#1b1300'; ctx.font = resPngF(38, 900); ctx.textBaseline = 'middle';
+    try { ctx.letterSpacing = '9px'; } catch(e){}
+    ctx.fillText('FINAL', MID + 4, by + bh / 2 + 2);
+    try { ctx.letterSpacing = '0px'; } catch(e){}
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#8fa0b8'; ctx.font = resPngF(34, 900);
+    ctx.fillText(M.round + ' 종료 · ' + M.match, MID, 318);
+
+    /* 팀 두 개를 위아래로 — 모노그램 · 이름 · 큰 점수 */
+    function block(cy, name, score, id, key, isWin){
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.beginPath(); ctx.arc(MID, cy, 46, 0, Math.PI * 2);
+      ctx.fillStyle = (COLORS[id] || {}).hex || '#ccff00'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#0a0e13'; ctx.font = resPngF(40, 900);
+      ctx.fillText(monoLetter(name, key), MID, cy + 2);
+      ctx.fillStyle = isWin ? '#eef3fb' : '#c2cddc'; ctx.font = resPngF(58, 900);
+      ctx.fillText(name, MID, cy + 108);
+      ctx.fillStyle = isWin ? finPngTexColor(id) : '#a9b8cc';
+      ctx.font = resPngN(228, 900);
+      ctx.fillText(String(score), MID, cy + 300);
+      ctx.textBaseline = 'alphabetic';
+    }
+    block(420, M.home.name, M.home.score, hid, 'home', M.winner === 'home');
+    block(1010, M.away.name, M.away.score, aid, 'away', M.winner === 'away');
+    /* 가운데 구분선 + 득실차 */
+    var lg = ctx.createLinearGradient(160, 0, W - 160, 0);
+    lg.addColorStop(0, 'rgba(93,115,145,0)'); lg.addColorStop(.5, '#5d7391'); lg.addColorStop(1, 'rgba(93,115,145,0)');
+    ctx.fillStyle = lg; ctx.fillRect(160, 852, W - 320, 3);
+    var dy = 892;
+    ctx.textBaseline = 'middle';
+    var dt = '득실차 ', dv = (M.margin > 0 ? '+' + M.margin : '±0');
+    ctx.font = resPngF(36, 900); var dw = ctx.measureText(dt).width;
+    ctx.font = resPngN(50, 900); var dvw = ctx.measureText(dv).width;
+    ctx.font = resPngF(34, 900); var vw = ctx.measureText(M.verdict).width + 56;
+    var total = dw + 16 + dvw + 30 + vw, dxx = MID - total / 2;
+    ctx.textAlign = 'left'; ctx.fillStyle = '#cfdaea'; ctx.font = resPngF(36, 900);
+    ctx.fillText(dt, dxx, dy);
+    ctx.fillStyle = '#ffd451'; ctx.font = resPngN(50, 900);
+    ctx.fillText(dv, dxx + dw + 16, dy);
+    var vx = dxx + dw + 16 + dvw + 30;
+    ctx.fillStyle = (M.winner === 'none') ? '#141d29' : '#12251a';
+    recRR(ctx, vx, dy - 29, vw, 58, 29); ctx.fill();
+    ctx.strokeStyle = (M.winner === 'none') ? '#3a4a63' : '#2f6b43'; ctx.lineWidth = 2;
+    recRR(ctx, vx, dy - 29, vw, 58, 29); ctx.stroke();
+    ctx.fillStyle = (M.winner === 'none') ? '#b9c6d8' : '#9df0b8';
+    ctx.font = resPngF(34, 900); ctx.textAlign = 'center';
+    ctx.fillText(M.verdict, vx + vw / 2, dy + 2);
+    ctx.textBaseline = 'alphabetic';
+
+    /* 쿼터 한 줄 */
+    var ql = RES_QLABEL2, cw = 176, cgap = 18;
+    var qw = ql.length * cw + (ql.length - 1) * cgap;
+    var qx = MID - qw / 2, qy = 1584;
+    for(var i = 0; i < ql.length; i++){
+      var q = M.qs[i] || {}, z = !q.played, x0 = qx + i * (cw + cgap);
+      ctx.fillStyle = (i === M.last && !z) ? '#111f33' : '#0e1620';
+      recRR(ctx, x0, qy, cw, 124, 20); ctx.fill();
+      ctx.strokeStyle = (i === M.last && !z) ? '#3c5b86' : '#1d2b3c'; ctx.lineWidth = 2;
+      recRR(ctx, x0, qy, cw, 124, 20); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#7c8ba1'; ctx.font = resPngF(26, 900);
+      ctx.fillText(ql[i], x0 + cw / 2, qy + 38);
+      ctx.fillStyle = z ? '#39485c' : '#e6eefb'; ctx.font = resPngF(44, 900);
+      ctx.fillText(z ? '—' : (q.h + ':' + q.a), x0 + cw / 2, qy + 86);
+    }
+    ctx.textBaseline = 'alphabetic';
+
+    /* 발자취 */
+    ctx.textAlign = 'left'; ctx.fillStyle = '#5b687c'; ctx.font = resPngF(26, 700);
+    ctx.fillText('STEPBACK SCOREBOARD v2.22.0', 76, H - 52);
+    ctx.textAlign = 'right';
+    ctx.fillText(M.when + ' 기준 · ' + M.round + ' 종료', W - 76, H - 52);
+    return cv;
+  }
+  function finPngSaveV(){
+    var M = finModel(), name = finPngNameV(M), cv;
+    try { cv = finPngCanvasV(M); } catch(e){ return ''; }
+    try {
+      if(cv.toBlob){
+        cv.toBlob(function(blob){
+          if(!blob){ resPngDownloadURL(cv.toDataURL('image/png'), name); return; }
+          var url = URL.createObjectURL(blob);
+          resPngDownloadURL(url, name);
+          setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(e){} }, 8000);
+        }, 'image/png');
+      } else {
+        resPngDownloadURL(cv.toDataURL('image/png'), name);
+      }
+    } catch(e){
+      try { resPngDownloadURL(cv.toDataURL('image/png'), name); } catch(e2){ return ''; }
+    }
+    return name;
+  }
+  function finPngClickV(btn){
+    var name = finPngSaveV();
     if(btn){
       var old = btn.getAttribute('data-lbl') || btn.textContent;
       btn.setAttribute('data-lbl', old);
@@ -7166,6 +7341,7 @@ apply(DATA);
         case 'fin-close':    hideFinal(); break;
         case 'fin-results':  openResults(); break;
         case 'fin-png':      finPngClick(el); break;
+        case 'fin-pngv':     finPngClickV(el); break;
         case 'fin-reset':    confirmReset(el); break;
         case 'record':       openRecord(); break;
         case 'match-order':  rotateMatches(); break;
@@ -7286,6 +7462,15 @@ apply(DATA);
       return;
     }
     if(e.ctrlKey || e.metaKey || e.altKey) return;
+    /* v2.22.0 (U-2): FINAL 카드가 떠 있는 동안은 점수·쿼터 단축키를 잠근다.
+       (12/10 실측 — 카드 뒤에서 `3` 을 누르면 보드 점수만 2→5 로 바뀌어 카드 숫자와 어긋났다)
+       카드가 활성일 때 통과하는 키는 `G`(닫기)·`Esc`(닫기) 둘뿐이다. */
+    if(S.finalOn){
+      if(e.key === 'g' || e.key === 'G'){ e.preventDefault(); hideFinal(); }
+      else if(e.key === 'Escape'){ e.preventDefault(); hideFinal(); }
+      else if(e.key === ' ' || e.key === 'Spacebar'){ e.preventDefault(); }   /* 스크롤·시계 재개 방지 */
+      return;
+    }
     switch(e.key){
       case ' ': case 'Spacebar': e.preventDefault(); toggleTimer(); break;
       case 'q': case 'Q': nextQuarter(); break;
@@ -7306,7 +7491,7 @@ apply(DATA);
       case 'h': case 'H': togglePanel(); break;
       case 'f': case 'F': e.preventDefault(); toggleFS(); break;
       case 'g': case 'G': e.preventDefault(); if(S.finalOn) hideFinal(); else showFinal(); break;
-      case 'Escape': if(S.finalOn) hideFinal(); else closeModal(); break;
+      case 'Escape': closeModal(); break;
     }
   });
 
