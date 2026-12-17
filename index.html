@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>STEPBACK SCOREBOARD · 전자점수판 v2.23.0</title>
+<title>STEPBACK SCOREBOARD · 전자점수판 v2.24.0</title>
 <!-- 오버레이 모드(?mode=obs)는 첫 페인트부터 배경이 투명해야 방송 화면에 검은 판이 스치지 않는다 -->
 <script>try{var q=location.search;if(/([?&])(mode=obs|obs=1)(&|$)/.test(q)){document.documentElement.className+=' obs-html';}var tm=/([?&])theme=([a-z]+)/.exec(q),th=tm?tm[2]:null;if(!th){try{th=localStorage.getItem('bball_sb2_obs_theme');}catch(e){}}if(!/^(default|broadcast|pill|bold)$/.test(th||''))th='default';document.documentElement.setAttribute('data-obtheme',th);var om=/([?&])op=(\d{1,3})/.exec(q),op=om?parseInt(om[2],10):null;if(op===null||isNaN(op)){try{var ov=localStorage.getItem('bball_sb2_obs_op');op=ov?parseInt(ov,10):null;}catch(e){op=null;}}if(op===null||isNaN(op)){op=85;}else{if(op<20)op=20;if(op>100)op=100;}document.documentElement.style.setProperty('--obs-op',(op/100).toFixed(2));document.documentElement.setAttribute('data-obop',String(op));}catch(e){}</script>
 <style>
@@ -187,8 +187,21 @@
     font-size:30px;font-weight:800;line-height:1;padding:0;
     transition:background .15s ease,color .15s ease,border-color .15s ease,box-shadow .15s ease;
   }
-  .qbtn.ot{width:82px;font-size:25px;letter-spacing:.02em}
   .qbtn.on{background:var(--amber);border-color:var(--amber);color:#151a22;box-shadow:0 0 24px rgba(245,197,66,.35)}
+  /* v2.24.0 OT(연장) 배지 — 다른 쿼터 버튼과 한눈에 구분되는 골드 대비 (꺼짐: 골드 테두리·글자 / 켜짐: 밝은 골드 판 + 검정 글자) */
+  .qbtn.ot{
+    width:82px;font-size:25px;letter-spacing:.02em;font-weight:900;
+    background:linear-gradient(180deg,#2b2209,#171205);
+    border:2px solid var(--amber);color:#ffd75e;
+    box-shadow:inset 0 0 0 1px rgba(245,197,66,.20), 0 0 16px rgba(245,197,66,.24);
+    text-shadow:0 0 12px rgba(245,197,66,.45);
+  }
+  .qbtn.ot.on{
+    background:linear-gradient(180deg,#fff0a6 0%,#f5c542 55%,#e0a91a 100%);
+    border-color:#fff8d6;color:#1a1202;
+    box-shadow:0 0 30px rgba(245,197,66,.70), inset 0 1px 0 rgba(255,255,255,.70);
+    text-shadow:none;
+  }
   /* 2파전 '몇 번째 경기' 배지 — 쿼터와 구분되는 그린 */
   .gchip{
     font-size:24px;line-height:1;font-weight:900;letter-spacing:.02em;
@@ -239,6 +252,49 @@
     transition:color .2s ease;
   }
   .clock.zero{color:var(--red);text-shadow:0 0 50px rgba(255,59,59,.35)}
+  /* v2.24.0 마지막 1분·10초 경고 — 남은 시간 ≤60초 앰버, ≤10초 붉은 펄스 (휴식 카운트에는 미적용) */
+  .clock.warn60{color:var(--amber);text-shadow:0 0 42px rgba(245,197,66,.40)}
+  .clock.warn10{color:var(--red);text-shadow:0 0 54px rgba(255,59,59,.60);animation:clockPulse 1s ease-in-out infinite}
+  @keyframes clockPulse{0%,100%{opacity:1}50%{opacity:.42}}
+  .clockcard.warn60{border-color:rgba(245,197,66,.60);box-shadow:0 0 0 1px rgba(245,197,66,.20), 0 0 44px rgba(245,197,66,.18)}
+  .clockcard.warn10{border-color:rgba(255,59,59,.80);box-shadow:0 0 0 2px rgba(255,59,59,.32), 0 0 56px rgba(255,59,59,.32)}
+  @media (prefers-reduced-motion:reduce){ .clock.warn10{animation:none} }
+  /* v2.24.0 🔒 조작 잠금 — 잠금 배지 · 잠긴 버튼 흐림 · 상단 잠금 토글 */
+  .lockbadge{
+    position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:7;
+    display:none;align-items:center;gap:6px;height:32px;padding:0 15px;border-radius:999px;
+    background:linear-gradient(180deg,#ff6560,#d91f1f);color:#fff;
+    font-size:16px;font-weight:900;letter-spacing:.04em;white-space:nowrap;
+    box-shadow:0 0 26px rgba(255,59,59,.55), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  body.ctrl-locked .lockbadge{display:inline-flex}
+  .lockbadge.shake{animation:lockShake .36s ease}
+  @keyframes lockShake{0%,100%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 7px))}75%{transform:translateX(calc(-50% + 7px))}}
+  @keyframes lockNudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  body.ctrl-locked #qbtns .qbtn,
+  body.ctrl-locked #shotCard,
+  body.ctrl-locked #panel #btn24,
+  body.ctrl-locked #panel #btn14,
+  body.ctrl-locked #panel #btnShotMinus,
+  body.ctrl-locked #panel #btnShotPlus,
+  body.ctrl-locked #panel [data-min],
+  body.ctrl-locked #panel [data-sec],
+  body.ctrl-locked #panel #btnSwap,
+  body.ctrl-locked .sheet [data-dur],
+  body.ctrl-locked .sheet [data-cmd="reset"],
+  body.ctrl-locked #finOv [data-cmd="fin-reset"]{
+    opacity:.30;filter:grayscale(.8);cursor:not-allowed;
+  }
+  .tb-btn.lk{display:inline-flex;align-items:center;gap:4px;font-weight:800}
+  .tb-btn.lk .lk-i{font-size:13px;line-height:1}
+  .tb-btn.lk.on{background:#3a1214;border-color:#ff5b52;color:#ffd9d6;box-shadow:0 0 14px rgba(255,59,59,.40)}
+  .tb-btn.lk.shake{animation:lockNudge .36s ease}
+  .plock{
+    height:26px;padding:0 10px;border-radius:8px;border:1px solid #2a3446;background:#121924;color:#c7d2e2;
+    font-size:11.5px;font-weight:800;line-height:1;
+  }
+  .plock.on{background:#3a1214;border-color:#ff5b52;color:#ffd9d6}
+  @media (prefers-reduced-motion:reduce){ .lockbadge.shake,.tb-btn.lk.shake{animation:none} }
   .pos{
     position:absolute;top:50%;transform:translateY(-50%);z-index:3;
     width:96px;height:96px;padding:0;border:0;background:none;
@@ -1828,6 +1884,10 @@
     min-width:2.72em;text-align:center;
     font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
   }
+  /* v2.24.0 마지막 1분·10초 — OBS 바 시계도 같은 경고 색 (테마 규칙보다 우선) */
+  #obsBar .ob-clock.warn60{color:var(--amber)}
+  #obsBar .ob-clock.warn10{color:var(--red);animation:clockPulse 1s ease-in-out infinite}
+  @media (prefers-reduced-motion:reduce){ #obsBar .ob-clock.warn10{animation:none} }
   #obsBar .ob-shot .num{
     min-width:2.05ch;text-align:right;
     font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
@@ -3037,6 +3097,15 @@ apply(DATA);
     설정(S.voice)대로 한 번 읽는다(꺼져 있으면 조용히 넘어간다)
   · v2.22.0: 💾 같은 기기 BroadcastChannel 이 살아 있으면 localStorage 상태 쓰기를 10초에 1회로
     줄인다(2시간 경기 저장 쓰기 약 7,200 → 720회). BC 가 없는 브라우저는 기존처럼 매번
+  · v2.24.0: ⏱ 경기 시계 마지막 1분·10초 시각 경고 — 남은 시간 ≤60초 `#clock` 앰버 + 시계 카드 테두리·글로우,
+    ≤10초 붉은 색 + 1초 펄스(테두리도 붉게). 휴식 카운트(`mode=break`)에는 적용하지 않는다.
+    전광판·컨트롤·OBS 바(`#obClock`)에 같은 클래스(`warn60`·`warn10`)로 한 번에 적용(12/14 G-2)
+  · v2.24.0: 🟡 연장(`OT`) 배지 대비 강화 — 꺼짐: 골드 테두리·골드 글자, 켜짐: 밝은 골드 그라데이션 판 + 검정 글자·강한 광택
+  · v2.24.0: 🔒 조작 잠금 토글 — 상단 `🔓 잠금` 버튼(또는 조작 패널·키보드 L)으로 쿼터 버튼·샷클락(24/14·±1초·샷클락 카드 터치)·
+    경기 시계 ±1분/±1초·리셋·좌우 변경·쿼터 시간 칩을 잠근다. 잠금 중에는 시계 카드 위 `🔒 조작 잠금 중` 배지,
+    상단 버튼 `🔒 잠김`(붉은 강조), 잠긴 버튼 흐림. 점수·파울·시계 시작/정지는 그대로 동작. 잠금은 이 화면에만(동기화 안 함)
+  · v2.24.0: ⚡ `render()` 변경분만 쓰기 — 상태 서명이 같으면 통째로 건너뛰고, 달라져도 `setTxt`/`setCls`/`setAttr` 로
+    값이 실제로 바뀐 노드만 고친다. `applyColors`·`paintObs`·`syncMatchSelects` 도 서명 비교로 불필요한 DOM 쓰기 제거(12/14 S-9)
   · v2.23.0: 🖼 FINAL 카드의 PNG 버튼을 하나로 — 짧게 누르면 가로 1600×1000, 길게(0.5초) 누르면
     세로 1080×1920. 모바일 카드 버튼이 5개(3줄) → 4개(2줄)로 줄고 `✕` 는 카드 오른쪽 위로 옮겼다(12/11 U-3)
   · v2.23.0: 📤 FINAL 카드 공유 — 카드를 세로 9:16 이미지로 만들어 navigator.share 로 카톡·인스타에
@@ -3084,6 +3153,7 @@ apply(DATA);
         <button class="tb-btn res" data-cmd="results" title="경기별·쿼터별 저장 점수 결과표를 새 창으로">📊 결과</button>
         <button class="tb-btn rmt" id="btnRemote" data-cmd="remote" title="원격 오버레이 연동 (다른 기기 실시간 동기화)" aria-label="원격 오버레이 연동"><span class="rmt-i">📡</span><span class="rmt-l">원격</span><i class="dot" id="rmDot"></i></button>
         <button class="tb-btn fs" data-cmd="fs" title="전체화면" aria-label="전체화면"><span class="fs-ico" id="tbFsIco" aria-hidden="true">⛶</span><span class="fs-lbl" id="tbFsLbl">전체화면</span></button>
+        <button class="tb-btn lk" id="btnLockTop" data-cmd="lock" title="조작 잠금 — 쿼터·샷클락·리셋 오터치 방지 (키보드 L)" aria-label="조작 잠금" aria-pressed="false"><span class="lk-i" id="lockIcoTop" aria-hidden="true">🔓</span><span class="lk-l" id="lockLblTop">잠금</span></button>
         <button class="tb-btn ico" data-cmd="settings" title="설정" aria-label="설정">⚙</button>
       </div>
     </div>
@@ -3136,6 +3206,7 @@ apply(DATA);
       <main class="clockcard" id="clockCard">
         <div class="clockhint" id="clockHint">터치하여 시작</div>
         <div class="breakbadge" id="breakBadge">쿼터 종료 · 45초 휴식</div>
+        <div class="lockbadge" id="lockBadge" role="status" aria-live="polite">🔒 조작 잠금 중</div>
         <button class="pos left" id="posLeft" data-cmd="posleft" aria-label="왼쪽 공격방향 (다시 누르면 끔)">
           <svg viewBox="0 0 120 120" aria-hidden="true"><path d="M86 24 L38 60 L86 96 Z" fill="currentColor" stroke="currentColor" stroke-width="15" stroke-linejoin="round"/></svg>
         </button>
@@ -3198,6 +3269,7 @@ apply(DATA);
   <aside id="panel" aria-label="조작 패널">
     <div class="phead">
       <span class="ptitle">조작</span>
+      <button class="plock" id="btnLockPanel" type="button" data-cmd="lock" title="조작 잠금 — 쿼터·샷클락·리셋 오터치 방지 (키보드 L)" aria-label="조작 잠금" aria-pressed="false"><span id="lockIcoPanel">🔓</span> <span id="lockLblPanel">잠금</span></button>
       <button class="pclose" data-cmd="panel" aria-label="조작 패널 닫기">✕</button>
     </div>
 
@@ -3459,7 +3531,7 @@ apply(DATA);
         <button data-cmd="reset">경기 전체 리셋 (점수·파울·시계)</button>
       </div>
 
-      <p class="hint">키보드: Space 시작/정지 · 1 2 3 홈 +1/+2/+3 · 7 8 9 어웨이 +1/+2/+3 · Q 쿼터 다음 · P 공격권 · S/D 샷클락 24/14 · A 샷클락 정지 · [ ] 샷클락 -1/+1초 · H 조작 패널</p>
+      <p class="hint">키보드: Space 시작/정지 · 1 2 3 홈 +1/+2/+3 · 7 8 9 어웨이 +1/+2/+3 · Q 쿼터 다음 · P 공격권 · S/D 샷클락 24/14 · A 샷클락 정지 · [ ] 샷클락 -1/+1초 · H 조작 패널 · L 조작 잠금</p>
 
       <button class="close" data-cmd="modal-close">닫기</button>
     </div>
@@ -4892,7 +4964,11 @@ apply(DATA);
     var id = S[key] && S[key].color;
     return COLORS[id] ? id : TEAM_DEFAULT_COLOR[key];
   }
+  var lastColorSig = '';      /* v2.24.0: 팀 색이 그대로면 CSS 변수를 다시 쓰지 않는다 */
   function applyColors(){
+    var csig = teamColorId('home') + '|' + teamColorId('away');
+    if(csig === lastColorSig) return;
+    lastColorSig = csig;
     var root = document.documentElement.style;
     for(var i = 0; i < TEAM_KEYS.length; i++){
       var k = TEAM_KEYS[i];
@@ -4950,18 +5026,18 @@ apply(DATA);
     var b = $('dispFs');
     if(b){
       var t = $('dispFsTxt'), ic = $('dispFsIco');
-      if(t) t.textContent = on ? '전체화면 해제' : '전체화면';
-      if(ic) ic.textContent = on ? '✕' : '⛶';
-      b.setAttribute('aria-label', on ? '전체화면 해제' : '전체화면');
+      setTxt(t, on ? '전체화면 해제' : '전체화면');
+      setTxt(ic, on ? '✕' : '⛶');
+      setAttr(b, 'aria-label', on ? '전체화면 해제' : '전체화면');
     }
     /* v2-14.2: 조작 화면 상단 툴바 버튼도 같은 상태를 글자로 보여준다 */
     var tb = document.querySelector('#topbar .tb-btn.fs');
     if(tb){
       var tl = $('tbFsLbl'), ti = $('tbFsIco');
-      if(tl) tl.textContent = on ? '해제' : '전체화면';
-      if(ti) ti.textContent = on ? '✕' : '⛶';
-      tb.setAttribute('aria-label', on ? '전체화면 해제' : '전체화면');
-      tb.title = on ? '전체화면 해제' : '전체화면';
+      setTxt(tl, on ? '해제' : '전체화면');
+      setTxt(ti, on ? '✕' : '⛶');
+      setAttr(tb, 'aria-label', on ? '전체화면 해제' : '전체화면');
+      if(tb.title !== (on ? '전체화면 해제' : '전체화면')) tb.title = on ? '전체화면 해제' : '전체화면';
     }
   }
   /* 전광판 위에서 마음이 움직이면 버튼을 보여주고, 4.5초 조용하면 숨긴다 */
@@ -5244,40 +5320,40 @@ apply(DATA);
   function paintTeam(key){
     var t = S[key];
     var el = key === 'home' ? $('homeScore') : $('awayScore');
-    el.textContent = String(t.score);
-    el.classList.toggle('three', String(t.score).length > 2);
+    setTxt(el, String(t.score));
+    setCls(el, 'three', String(t.score).length > 2);
 
     var fouln = $(key === 'home' ? 'homeFoul' : 'awayFoul');
     var bonus = $(key === 'home' ? 'homeBonus' : 'awayBonus');
 
     if(fouln){
-      fouln.textContent = t.fouls >= 5 ? '5+' : String(t.fouls);
-      fouln.classList.toggle('over', t.fouls >= 5);
+      setTxt(fouln, t.fouls >= 5 ? '5+' : String(t.fouls));
+      setCls(fouln, 'over', t.fouls >= 5);
     }
-    if(bonus) bonus.classList.toggle('on', t.fouls >= 5);
+    setCls(bonus, 'on', t.fouls >= 5);
 
-    $(key === 'home' ? 'pHomeName' : 'pAwayName').textContent = t.name || (key === 'home' ? 'HOME' : 'AWAY');
+    setTxt($(key === 'home' ? 'pHomeName' : 'pAwayName'), t.name || (key === 'home' ? 'HOME' : 'AWAY'));
 
     /* v2.19.0 팀 모노그램 배지 — 전광판 헤더 링 + 첫 글자 */
     var mono = $(key === 'home' ? 'homeMono' : 'awayMono');
     if(mono){
-      var ml = monoLetter(t.name, key);
-      if(mono.textContent !== ml) mono.textContent = ml;
-      mono.setAttribute('title', t.name || (key === 'home' ? 'HOME' : 'AWAY'));
+      setTxt(mono, monoLetter(t.name, key));
+      setAttr(mono, 'title', t.name || (key === 'home' ? 'HOME' : 'AWAY'));
     }
 
     var chip = $(key === 'home' ? 'homeChip' : 'awayChip');
     if(chip){
       var cid = teamColorId(key);
-      chip.setAttribute('data-color', cid);
+      setAttr(chip, 'data-color', cid);
       var lbl = COLORS[cid].label;
       var em = chip.querySelector('em');
-      if(em) em.textContent = lbl;
+      setTxt(em, lbl);
       /* 팀명이 이미 색 이름이면 배지를 겹쳐 보여주지 않는다 */
-      chip.style.display = (String(t.name || '').trim() === lbl) ? 'none' : '';
+      var disp = (String(t.name || '').trim() === lbl) ? 'none' : '';
+      if(chip.style.display !== disp) chip.style.display = disp;
     }
-    $(key === 'home' ? 'pHomeMeta' : 'pAwayMeta').textContent =
-      '팀파울 ' + t.fouls + (t.fouls >= 5 ? ' · BONUS' : '');
+    setTxt($(key === 'home' ? 'pHomeMeta' : 'pAwayMeta'),
+      '팀파울 ' + t.fouls + (t.fouls >= 5 ? ' · BONUS' : ''));
     paintObs();
   }
 
@@ -5302,8 +5378,8 @@ apply(DATA);
     var bar = $('matchBar');
     if(!bar) return;
     var three = (S.format === '3');
-    bar.classList.add('show');
-    bar.hidden = false;
+    setCls(bar, 'show', true);
+    if(bar.hidden) bar.hidden = false;
     var sig = matchSignature();
     if(sig !== lastMatchSig){
       lastMatchSig = sig;
@@ -5324,25 +5400,24 @@ apply(DATA);
       bar.innerHTML = html;
     }
     var bs = bar.querySelectorAll('[data-match]');
-    for(var j = 0; j < bs.length; j++){
-      bs[j].classList.toggle('on', +bs[j].getAttribute('data-match') === S.matchIdx);
-    }
+    for(var j = 0; j < bs.length; j++) setCls(bs[j], 'on', +bs[j].getAttribute('data-match') === S.matchIdx);
     var gs = bar.querySelectorAll('[data-game]');
-    for(var k2 = 0; k2 < gs.length; k2++){
-      gs[k2].classList.toggle('on', +gs[k2].getAttribute('data-game') === S.gameNo);
-    }
+    for(var k2 = 0; k2 < gs.length; k2++) setCls(gs[k2], 'on', +gs[k2].getAttribute('data-game') === S.gameNo);
     var cb = $('matchReset');
-    if(cb) cb.checked = !!S.matchReset;
+    if(cb && cb.checked !== !!S.matchReset) cb.checked = !!S.matchReset;
     var gb = $('gameBadge');
     if(gb){
-      gb.hidden = three;                       // 3파전은 쿼터만 표시
-      gb.textContent = S.gameNo + '경기';
-      gb.setAttribute('aria-label', S.gameNo + '경기');
+      if(gb.hidden !== three) gb.hidden = three;   // 3파전은 쿼터만 표시
+      setTxt(gb, S.gameNo + '경기');
+      setAttr(gb, 'aria-label', S.gameNo + '경기');
     }
   }
 
   /* ================= OBS 방송 스코어바 ================= */
   function setTxt(el, v){ if(el && el.textContent !== v) el.textContent = v; }
+  /* v2.24.0: 값이 같으면 DOM 을 건드리지 않는 비교-후-쓰기 헬퍼 */
+  function setCls(el, cls, on){ if(el && el.classList.contains(cls) !== !!on) el.classList.toggle(cls, !!on); }
+  function setAttr(el, name, v){ if(el && el.getAttribute(name) !== v) el.setAttribute(name, v); }
   /* v2.16.0: 점수가 바뀔 때만 400ms 팝 모션 — OBS 바가 살아 있는 느낌을 준다 */
   var obsPrevScore = { home: null, away: null };   /* 직전 득점(숫자) — 증가분으로 스윕·3PT 를 판단한다 */
   var obsPopTok = { obHomeScore: 0, obAwayScore: 0 };
@@ -5381,8 +5456,17 @@ apply(DATA);
     clearTimeout(obs3ptT[team]);
     obs3ptT[team] = setTimeout(function(){ b.classList.remove('on'); }, 1400);
   }
+  var pcObsFullSig = '';       /* v2.24.0: OBS 바 — 보이는 값이 모두 같으면 DOM 쓰기 0회 */
   function paintObs(){
     var brk = (S.mode === 'break');
+    var cTxt = brk ? fmtBreak(S.clock) : fmtClock(S.clock);
+    var sTxt = String(shotSecs(S.shot));
+    var cWarn = (!brk && S.clock > 0) ? (S.clock <= 10000 ? 2 : (S.clock <= 60000 ? 1 : 0)) : 0;
+    var oSig = [S.home.name || '', S.away.name || '', S.home.score, S.away.score, S.home.fouls, S.away.fouls,
+                S.q, S.format, S.gameNo, cTxt, sTxt, brk ? 1 : 0,
+                (S.shot > 0 && S.shot <= 5000) ? 1 : 0, S.clock <= 0 ? 1 : 0, cWarn, isDisplay ? 1 : 0].join('|');
+    if(oSig === pcObsFullSig) return;
+    pcObsFullSig = oSig;
     setTxt($('obHomeName'), S.home.name || 'HOME');
     setTxt($('obAwayName'), S.away.name || 'AWAY');
     /* v2.19.0 팀 모노그램 배지 — OBS 바 첫 글자 */
@@ -5400,26 +5484,28 @@ apply(DATA);
     if(dAway > 0) obsScoreFx('away', dAway === 3);
     /* 세 자리 점수는 폰 폭에서 잘리지 않게 살짝 줄인다 */
     var osh = $('obHomeScore'), osa = $('obAwayScore');
-    if(osh) osh.classList.toggle('three', String(S.home.score).length > 2);
-    if(osa) osa.classList.toggle('three', String(S.away.score).length > 2);
+    setCls(osh, 'three', String(S.home.score).length > 2);
+    setCls(osa, 'three', String(S.away.score).length > 2);
     var hf = $('obHomeFoul'), af = $('obAwayFoul');
     setTxt(hf, 'F' + (S.home.fouls >= 5 ? '5+' : S.home.fouls));
     setTxt(af, 'F' + (S.away.fouls >= 5 ? '5+' : S.away.fouls));
-    if(hf) hf.classList.toggle('over', S.home.fouls >= 5);
-    if(af) af.classList.toggle('over', S.away.fouls >= 5);
+    setCls(hf, 'over', S.home.fouls >= 5);
+    setCls(af, 'over', S.away.fouls >= 5);
     setTxt($('obQ'), S.q === 4 ? 'OT' : 'Q' + (S.q + 1));
     var og = $('obG');
     if(og){
-      og.hidden = (S.format !== '2');
+      var ogHide = (S.format !== '2');
+      if(og.hidden !== ogHide) og.hidden = ogHide;
       setTxt(og, S.gameNo + '경기');
     }
-    setTxt($('obClock'), brk ? fmtBreak(S.clock) : fmtClock(S.clock));
-    setTxt($('obShot'), String(shotSecs(S.shot)));
+    var oc = $('obClock');
+    setTxt(oc, cTxt);
+    setCls(oc, 'warn60', cWarn === 1);          /* v2.24.0: 마지막 1분 · 10초 경고 */
+    setCls(oc, 'warn10', cWarn === 2);
+    setTxt($('obShot'), sTxt);
     /* v2.16.0: 샷클락 5초 이하 — OBS 바 숫자가 앰버로 펄스 경고 */
-    var osn = $('obShot');
-    if(osn) osn.classList.toggle('urgent', !brk && S.shot > 0 && S.shot <= 5000);
-    var ob = $('obsBar');
-    if(ob) ob.classList.toggle('brk', brk);
+    setCls($('obShot'), 'urgent', !brk && S.shot > 0 && S.shot <= 5000);
+    setCls($('obsBar'), 'brk', brk);
   }
 
   /* v2.18.0 성능 — 초 경계에서만 다시 그리기
@@ -5435,54 +5521,62 @@ apply(DATA);
     var sTxt = String(shotSecs(S.shot));
     var warn = (S.shot > 0 && S.shot <= 5000) ? 1 : 0;
     var shotR = Math.round(S.shot);
+    /* v2.24.0: 마지막 1분(≤60초) 앰버 · 마지막 10초(≤10초) 붉은 펄스 — 휴식 카운트에는 미적용 */
+    var cWarn = (!brk && S.clock > 0) ? (S.clock <= 10000 ? 2 : (S.clock <= 60000 ? 1 : 0)) : 0;
     /* 서명에는 '화면에 보이는 변화'만 넣는다 — 소수 밀리초는 넣지 않는다(매 틱 바뀌면 의미가 없다) */
     var sig = cTxt + '|' + sTxt + '|' + (brk ? 1 : 0) + (running ? 1 : 0) + (S.shotOn ? 1 : 0)
             + (S.shot <= 0 ? 1 : 0) + warn + (S.clock <= 0 ? 1 : 0)
             + (shotR === 24000 ? 1 : 0) + (shotR === 14000 ? 1 : 0) + (S.shot >= 24000 ? 1 : 0)
-            + '|' + (isDisplay ? 1 : 0);
+            + '|' + (isDisplay ? 1 : 0) + '|' + cWarn;
 
     if(sig !== pcSig){
       pcSig = sig;
       var c = $('clock');
       if(c){
-        if(c.textContent !== cTxt) c.textContent = cTxt;
-        c.classList.toggle('zero', !brk && S.clock <= 0);
+        setTxt(c, cTxt);
+        setCls(c, 'zero', !brk && S.clock <= 0);
+        setCls(c, 'warn60', cWarn === 1);
+        setCls(c, 'warn10', cWarn === 2);
       }
 
       var sh = $('shot');
       if(sh){
-        if(sh.textContent !== sTxt) sh.textContent = sTxt;
-        sh.classList.toggle('warn', !!warn);
-        sh.classList.toggle('dead', S.shot <= 0);
+        setTxt(sh, sTxt);
+        setCls(sh, 'warn', !!warn);
+        setCls(sh, 'dead', S.shot <= 0);
       }
 
       var st = $('shotState'), wrap = $('shotStateWrap'), led = $('shotLed');
-      if(wrap) wrap.classList.remove('dead');
+      if(wrap && wrap.classList.contains('dead')) wrap.classList.remove('dead');
       if(brk){
         setTxt(st, '휴식 중 · 샷클락 정지');
-        if(led) led.className = 'led';
+        if(led && led.className !== 'led') led.className = 'led';
       } else if(S.shot <= 0){
         setTxt(st, '샷클락 종료');
-        if(wrap) wrap.classList.add('dead');
-        if(led) led.className = 'led dead';
+        if(wrap) setCls(wrap, 'dead', true);
+        if(led && led.className !== 'led dead') led.className = 'led dead';
       } else if(S.shotOn){
         setTxt(st, isDisplay ? '샷클락 동작 중' : '샷클락 동작 중 · 터치로 정지');
-        if(led) led.className = 'led on';
+        if(led && led.className !== 'led on') led.className = 'led on';
       } else {
         setTxt(st, isDisplay ? '샷클락 정지' : '샷클락 · 터치로 시작');
-        if(led) led.className = 'led';
+        if(led && led.className !== 'led') led.className = 'led';
       }
 
       var cc = $('clockCard'), hint = $('clockHint');
-      if(cc) cc.classList.toggle('live', !!running);
+      if(cc){
+        setCls(cc, 'live', !!running);
+        setCls(cc, 'warn60', cWarn === 1);
+        setCls(cc, 'warn10', cWarn === 2);
+      }
       setTxt(hint, brk ? '쿼터 종료 · 45초 휴식' : (running ? '▶ 진행 중 · 터치하여 정지' : '터치하여 시작'));
       var b24 = $('btn24'), b14 = $('btn14');
-      if(b24) b24.classList.toggle('on', shotR === 24000);
-      if(b14) b14.classList.toggle('on', shotR === 14000);
+      setCls(b24, 'on', shotR === 24000);
+      setCls(b14, 'on', shotR === 14000);
       /* 샷클락 ±1초 — 0초/24초 끝에서는 더 갈 곳이 없으므로 흐리게 */
       var sm = $('btnShotMinus'), sp = $('btnShotPlus');
-      if(sm){ sm.classList.toggle('dead', S.shot <= 0); sm.setAttribute('aria-disabled', S.shot <= 0 ? 'true' : 'false'); }
-      if(sp){ sp.classList.toggle('dead', S.shot >= 24000); sp.setAttribute('aria-disabled', S.shot >= 24000 ? 'true' : 'false'); }
+      if(sm){ setCls(sm, 'dead', S.shot <= 0); setAttr(sm, 'aria-disabled', S.shot <= 0 ? 'true' : 'false'); }
+      if(sp){ setCls(sp, 'dead', S.shot >= 24000); setAttr(sp, 'aria-disabled', S.shot >= 24000 ? 'true' : 'false'); }
     }
 
     /* OBS 콤팩트 바는 점수·파울·쿼터까지 영향받으므로 별도 서명으로 판단한다 */
@@ -5492,33 +5586,52 @@ apply(DATA);
     if(osig !== pcObsSig){ pcObsSig = osig; paintObs(); }
   }
 
+  /* v2.24.0 (S-9) — render() 는 '바뀐 것만' 쓴다.
+     · 맨 앞에서 표시 상태 서명을 비교해 같으면 통째로 건너뛴다(수신 state 패킷이 와도 DOM 쓰기 0회)
+     · 서명이 달라도 setTxt/setCls/setAttr 로 값이 실제로 바뀐 노드만 고친다 */
+  var lastRenderSig = '';
+  function renderSig(){
+    var m0 = S.matches[0] || MATCH_PRESET[0], m1 = S.matches[1] || MATCH_PRESET[1], m2 = S.matches[2] || MATCH_PRESET[2];
+    return [isDisplay ? 1 : 0, S.rot ? 1 : 0, S.mirror ? 1 : 0, S.mode, S.format, S.layout,
+            S.q, S.poss, S.home.name, S.home.score, S.home.fouls, teamColorId('home'),
+            S.away.name, S.away.score, S.away.fouls, teamColorId('away'),
+            S.matchIdx, S.matchReset ? 1 : 0, S.gameNo,
+            S.sound ? 1 : 0, S.voice ? 1 : 0, S.annVoice, S.dur, S.finalOn ? 1 : 0,
+            m0.home + '>' + m0.away, m1.home + '>' + m1.away, m2.home + '>' + m2.away,
+            (S.finalOn ? JSON.stringify((S.books && S.books[scoreBookKey()]) || null) : '')
+           ].join('\u0001');
+  }
   function render(){
     /* 오버레이 전용 모드에서는 콤팩트 스코어바만 다시 그린다 */
     if(obsMode){ obsRender(); return; }
     applyColors();
+    paintClock();                 /* 시계·샷클락은 자체 서명으로 필요한 순간에만 쓴다 */
+    var rsig = renderSig();
+    if(rsig === lastRenderSig) return;
+    lastRenderSig = rsig;
     /* 출력용 창에서 반대 방향이면 좌측 카드가 어웨이, 우측 카드가 홈 */
     var mir = isDisplay && !!S.mirror;
     var leftTeam = mir ? 'away' : 'home';      // 화면 왼쪽에 서는 팀
     var rightTeam = mir ? 'home' : 'away';
 
-    $('homeName').textContent = S.home.name || 'HOME';
-    $('awayName').textContent = S.away.name || 'AWAY';
+    setTxt($('homeName'), S.home.name || 'HOME');
+    setTxt($('awayName'), S.away.name || 'AWAY');
 
     var qb = $('qbtns').children;
     for(var i = 0; i < qb.length; i++){
-      qb[i].classList.toggle('on', +qb[i].getAttribute('data-q') === S.q);
+      setCls(qb[i], 'on', +qb[i].getAttribute('data-q') === S.q);
     }
 
     /* 공격방향: none / home / away — 꺼진 화살표는 둘 다 어둡게 */
-    $('posLeft').classList.toggle('on', S.poss === leftTeam);
-    $('posRight').classList.toggle('on', S.poss === rightTeam);
+    setCls($('posLeft'), 'on', S.poss === leftTeam);
+    setCls($('posRight'), 'on', S.poss === rightTeam);
 
     paintMatchBar();
 
-    document.body.classList.toggle('rot', !!S.rot);
-    document.body.classList.toggle('mirror', isDisplay && !!S.mirror);
-    document.body.classList.toggle('break-mode', S.mode === 'break');
-    document.body.classList.toggle('fmt3', S.format === '3');   /* v2-14.2: 3파전이면 경기선택 줄을 점수 버튼 아래로 */
+    setCls(document.body, 'rot', !!S.rot);
+    setCls(document.body, 'mirror', isDisplay && !!S.mirror);
+    setCls(document.body, 'break-mode', S.mode === 'break');
+    setCls(document.body, 'fmt3', S.format === '3');   /* v2-14.2: 3파전이면 경기선택 줄을 점수 버튼 아래로 */
 
     /* 출력 레이아웃 (가로 16:9 / 세로 9:16) */
     var wantPortrait = (S.layout === 'portrait');
@@ -5527,24 +5640,21 @@ apply(DATA);
       fit();
     }
     var lay = document.querySelectorAll('[data-layout]');
-    for(var la = 0; la < lay.length; la++){
-      lay[la].classList.toggle('on', lay[la].getAttribute('data-layout') === S.layout);
-    }
+    for(var la = 0; la < lay.length; la++) setCls(lay[la], 'on', lay[la].getAttribute('data-layout') === S.layout);
 
     var dirs = document.querySelectorAll('[data-dir]');
-    for(var m = 0; m < dirs.length; m++){
-      dirs[m].classList.toggle('on', (+dirs[m].getAttribute('data-dir') === 1) === !!S.mirror);
-    }
+    for(var m = 0; m < dirs.length; m++) setCls(dirs[m], 'on', (+dirs[m].getAttribute('data-dir') === 1) === !!S.mirror);
 
     /* 설정 — 경기 방식 / 3파전 팀 조합 */
     var fc = $('fmtChips');
     if(fc){
       var fcb = fc.children;
-      for(var fi = 0; fi < fcb.length; fi++) fcb[fi].classList.toggle('on', fcb[fi].getAttribute('data-fmt') === S.format);
+      for(var fi = 0; fi < fcb.length; fi++) setCls(fcb[fi], 'on', fcb[fi].getAttribute('data-fmt') === S.format);
     }
     var mcg = $('matchCfg');
     if(mcg){
-      mcg.hidden = (S.format !== '3');
+      var cfgHide = (S.format !== '3');
+      if(mcg.hidden !== cfgHide) mcg.hidden = cfgHide;
       var sls = mcg.querySelectorAll('[data-msel]');
       for(var si = 0; si < sls.length; si++){
         var mi3 = +sls[si].getAttribute('data-mi'), sd3 = sls[si].getAttribute('data-side');
@@ -5555,31 +5665,29 @@ apply(DATA);
     }
 
     var snd = $('btnSound');
-    if(snd) snd.textContent = S.sound ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐';
+    if(snd) setTxt(snd, S.sound ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐');
     var voi = $('btnVoice');
     if(voi){
-      voi.textContent = S.voice ? '🗣 카운트 음성 켜짐 (5·4·3·2·1 · 10초)' : '🤐 카운트 음성 꺼짐';
-      voi.classList.toggle('on', !!S.voice);
+      setTxt(voi, S.voice ? '🗣 카운트 음성 켜짐 (5·4·3·2·1 · 10초)' : '🤐 카운트 음성 꺼짐');
+      setCls(voi, 'on', !!S.voice);
     }
 
     var avc = $('annVoiceChips');
     if(avc){
       var avb = avc.children;
-      for(var av = 0; av < avb.length; av++){
-        avb[av].classList.toggle('on', avb[av].getAttribute('data-annvoice') === annVoiceId());
-      }
+      for(var av = 0; av < avb.length; av++) setCls(avb[av], 'on', avb[av].getAttribute('data-annvoice') === annVoiceId());
     }
     var avTag = $('annVoiceTag');
-    if(avTag) avTag.textContent = annVoiceLabel();
+    if(avTag) setTxt(avTag, annVoiceLabel());
     var anbs = document.querySelectorAll('.fxgrid.ann .fxbtn');
     for(var ab = 0; ab < anbs.length; ab++){
       var anl = anbs[ab].querySelector('.albl');
-      if(anl) anbs[ab].setAttribute('aria-label', anl.textContent + ' — 장내아나운서 (' + ANN_PACKS[annVoiceId()].title + ')');
+      if(anl) setAttr(anbs[ab], 'aria-label', anl.textContent + ' — 장내아나운서 (' + ANN_PACKS[annVoiceId()].title + ')');
     }
 
     var dc = $('durChips').children;
     for(var d = 0; d < dc.length; d++){
-      dc[d].classList.toggle('on', +dc[d].getAttribute('data-dur') * 60000 === S.dur);
+      setCls(dc[d], 'on', +dc[d].getAttribute('data-dur') * 60000 === S.dur);
     }
 
     for(var t2 = 0; t2 < TEAM_KEYS.length; t2++){
@@ -5588,7 +5696,7 @@ apply(DATA);
       if(!wrap) continue;
       var cb = wrap.children;
       for(var c2 = 0; c2 < cb.length; c2++){
-        cb[c2].classList.toggle('on', cb[c2].getAttribute('data-color') === teamColorId(kk2));
+        setCls(cb[c2], 'on', cb[c2].getAttribute('data-color') === teamColorId(kk2));
       }
     }
 
@@ -5725,6 +5833,7 @@ apply(DATA);
   }
   /* 24초/14초 = 샷클락 리셋 (경기 시계가 돌고 있을 때만 자동 재개) */
   function setShot(ms){
+    if(ctrlLock){ lockedNotice(); return; }
     if(S.mode === 'break') return;      // 휴식 중에는 샷클락을 새로 시작하지 않는다
     S.shot = ms;
     if(running) S.shotOn = true;
@@ -5737,6 +5846,7 @@ apply(DATA);
      · 진행 중이던 5→1 카운트 클립은 정리하고, 새 초만 한 번 부르게 한다(중복 발화 방지)
      · 0초가 되면 샷클락은 멈춘다(수동 보정에는 종료 휘슬을 울리지 않는다) */
   function adjustShot(deltaMs){
+    if(ctrlLock){ lockedNotice(); return; }
     if(S.mode === 'break') return;                  // 휴식 카운트에는 적용하지 않는다
     var prev = S.shot;
     S.shot = Math.max(0, Math.min(24000, Math.round(S.shot) + deltaMs));
@@ -5749,6 +5859,7 @@ apply(DATA);
   }
   /* 샷클락 숫자 터치 = 경기 시계와 무관하게 샷클락만 시작/일시정지 */
   function toggleShot(){
+    if(ctrlLock){ lockedNotice(); return; }
     if(S.mode === 'break') return;      // 휴식 중에는 샷클락을 새로 시작하지 않는다
     if(!S.shotOn && S.shot <= 0) S.shot = 24000;
     S.shotOn = !S.shotOn;
@@ -5764,6 +5875,7 @@ apply(DATA);
     render(); save(); publish();
   }
   function setQuarter(i){
+    if(ctrlLock){ lockedNotice(); return; }
     var q = Math.max(0, Math.min(4, i));
     if(S.finalOn) hideFinal();                      /* 종료 카드가 떠 있으면 새 쿼터 준비로 복귀 */
     if(q !== S.q){
@@ -5782,6 +5894,7 @@ apply(DATA);
     render(); save(); publish();
   }
   function nextQuarter(){
+    if(ctrlLock){ lockedNotice(); return; }
     if(S.finalOn) hideFinal();
     if(S.mode === 'break' && koTimer){ clearTimeout(koTimer); koTimer = null; }
     stopMusic(0.25);
@@ -5839,6 +5952,59 @@ apply(DATA);
     el.setAttribute('aria-label', label);
     armT = setTimeout(disarmBtn, 3200);
   }
+  /* ================= v2.24.0 🔒 조작 잠금 토글 =================
+     경기 중 벤치에 둔 폰이 스치거나 가방에 눌려도 쿼터·샷클락·리셋이 바뀌지 않게 잠근다.
+     · 상단 `🔓 잠금` 버튼(또는 조작 패널 토글 · 키보드 L) 한 번으로 켜고 끈다
+     · 잠금 중: 시계 카드 위 `🔒 조작 잠금 중` 배지 · 상단 버튼 `🔒 잠김`(붉은 강조) · 잠긴 버튼 흐림
+     · 잠기는 것: 쿼터 버튼(Q·다음 쿼터) · 샷클락(24/14·±1초·샷클락 카드 터치) · 경기 시계 ±1분/±1초
+       · 경기 리셋 · 좌우 변경 · 쿼터 시간 칩
+     · 잠기지 않는 것: 점수·팀파울·공격권·시계 시작/정지 · 패널/설정/화면 전환
+     · 이 화면의 로컬 상태(저장·동기화하지 않는다 → 전광판·OBS·다른 기기에는 영향 없음)
+     ============================================================ */
+  var ctrlLock = false;
+  var LOCK_CTRL_SEL = '#qbtns .qbtn, #shotCard, #btn24, #btn14, #btnShotMinus, #btnShotPlus, ' +
+                      '#panel [data-min], #panel [data-sec], #panel #btnSwap, ' +
+                      '.sheet [data-dur], .sheet [data-cmd="reset"], #finOv [data-cmd="fin-reset"]';
+  function paintLock(){
+    var on = !!ctrlLock;
+    setCls(document.body, 'ctrl-locked', on);
+    var btns = document.querySelectorAll('[data-cmd="lock"]');
+    for(var i = 0; i < btns.length; i++){
+      setCls(btns[i], 'on', on);
+      setAttr(btns[i], 'aria-pressed', on ? 'true' : 'false');
+    }
+    setTxt($('lockIcoTop'), on ? '🔒' : '🔓');
+    setTxt($('lockLblTop'), on ? '잠김' : '잠금');
+    setTxt($('lockIcoPanel'), on ? '🔒' : '🔓');
+    setTxt($('lockLblPanel'), on ? '잠김' : '잠금');
+    setAttr($('btnLockTop'), 'title', on ? '조작 잠금 중 — 눌러서 해제 (키보드 L)' : '조작 잠금 — 쿼터·샷클락·리셋 오터치 방지 (키보드 L)');
+    setAttr($('btnLockPanel'), 'title', on ? '조작 잠금 중 — 눌러서 해제 (키보드 L)' : '조작 잠금 — 쿼터·샷클락·리셋 오터치 방지 (키보드 L)');
+    var els = document.querySelectorAll(LOCK_CTRL_SEL);
+    for(var k = 0; k < els.length; k++) setAttr(els[k], 'aria-disabled', on ? 'true' : 'false');
+  }
+  function setLock(on){
+    on = !!on;
+    if(on === ctrlLock) return;
+    ctrlLock = on;
+    if(on) disarmBtn();
+    paintLock();
+    try { if(navigator.vibrate) navigator.vibrate(on ? 22 : 8); } catch(e){}
+  }
+  function toggleLock(){ setLock(!ctrlLock); }
+  /* 잠긴 동작을 눌렀을 때 — 잠금 배지·버튼을 짧게 흔들어 '잠겨 있다'를 알린다 */
+  var lockNudgeT = null;
+  function lockedNotice(){
+    if(lockNudgeT) clearTimeout(lockNudgeT);
+    var badge = $('lockBadge'), btn = $('btnLockTop');
+    if(badge){ badge.classList.remove('shake'); void badge.offsetWidth; badge.classList.add('shake'); }
+    if(btn){ btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); }
+    lockNudgeT = setTimeout(function(){
+      lockNudgeT = null;
+      if(badge) badge.classList.remove('shake');
+      if(btn) btn.classList.remove('shake');
+    }, 420);
+    try { if(navigator.vibrate) navigator.vibrate(30); } catch(e){}
+  }
   var undoT = null, undoIv = null, undoFn = null;
   function hideUndo(){
     if(undoIv){ clearInterval(undoIv); undoIv = null; }
@@ -5892,6 +6058,7 @@ apply(DATA);
     return true;
   }
   function confirmSwap(el){
+    if(ctrlLock){ lockedNotice(); return; }
     armConfirm(el, '한 번 더 누르면 좌우 변경', function(){
       var before = snapKeys(['home', 'away', 'books', 'matches', 'matchIdx']);
       swapTeams();
@@ -5899,6 +6066,7 @@ apply(DATA);
     });
   }
   function confirmReset(el){
+    if(ctrlLock){ lockedNotice(); return; }
     armConfirm(el, '한 번 더 누르면 전체 리셋', function(){
       var before = snapKeys(['home', 'away', 'q', 'dur', 'clock', 'shot', 'shotOn', 'mode', 'poss',
                              'matchIdx', 'gameNo', 'books', 'matches', 'finalOn'],
@@ -6105,6 +6273,7 @@ apply(DATA);
     setTimeout(function(){ if(S.sound) fxFire('annThree'); }, 60);
   }
   function setDur(min){
+    if(ctrlLock){ lockedNotice(); return; }
     if(S.finalOn) hideFinal();
     S.dur = min * 60000;
     S.clock = S.dur;
@@ -6117,6 +6286,7 @@ apply(DATA);
   /* 경기 시계 보정(±1분 / ±1초) — 흐르는 중에도 멈추지 않고 남은 시간만 바꾼다
      0초 아래로는 내려가지 않고, 상한은 60분(경기 시계 최대) */
   function adjustClock(deltaMs){
+    if(ctrlLock){ lockedNotice(); return; }
     if(S.mode === 'break') return;                  // 휴식 카운트다운에는 적용하지 않는다
     S.clock = Math.max(0, Math.min(60 * 60000, S.clock + deltaMs));
     stopCountClip();                                // 진행 중이던 10→1 멘트는 정리
@@ -6128,6 +6298,7 @@ apply(DATA);
   function adjustClockMin(min){ adjustClock((+min || 0) * 60000); }
   function adjustClockSec(sec){ adjustClock((+sec || 0) * 1000); }
   function resetGame(){
+    if(ctrlLock){ lockedNotice(); return; }
     /* v2.17.0: 브라우저 confirm 대신 버튼 2단계 확인(confirmReset)을 거친다 — 전체화면·키오스크에서도 뜬다 */
     if(koTimer){ clearTimeout(koTimer); koTimer = null; }
     cancelSpeech();
@@ -6398,7 +6569,7 @@ apply(DATA);
     /* 발자취 */
     var fy = cv.height - PAD + 6;
     ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.23.0', PAD, fy);
+    ctx.fillText('STEPBACK SCOREBOARD v2.24.0', PAD, fy);
     ctx.textAlign = 'right';
     ctx.fillText(M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터', W - PAD, fy);
     return cv;
@@ -6551,7 +6722,7 @@ apply(DATA);
                '· 아직 진행하지 않은 쿼터는 —로 표시하고, 팀 전적은 기록이 없는 경기를 빼고 집계합니다.<br>' +
                '· 점수가 바뀌면 이 창도 즉시 갱신됩니다(직접 호출 + postMessage + 400ms 폴링).</p>';
 
-    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.23.0</span><span>' +
+    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.24.0</span><span>' +
                (M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터') + '</span></div>';
 
     var tpl = document.getElementById('resClientTpl');
@@ -6838,6 +7009,7 @@ apply(DATA);
   function showFinal(){
     if(isDisplay) return;                            /* 전광판은 컨트롤의 상태를 받아 그리기만 한다 */
     if(S.finalOn) return;
+    if(ctrlLock) setLock(false);                     /* v2.24.0: 경기 종료 카드가 뜨면 잠금 자동 해제 */
     try { closeModal(); } catch(e){}                  /* 설정 시트 체에서 눌렀으면 시트를 먼저 접는다 */
     if(S.mode === 'break'){
       if(koTimer){ clearTimeout(koTimer); koTimer = null; }
@@ -6986,7 +7158,7 @@ apply(DATA);
 
     /* 발자취 */
     ctx.textAlign = 'left'; ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.23.0', 76, H - 48);
+    ctx.fillText('STEPBACK SCOREBOARD v2.24.0', 76, H - 48);
     ctx.textAlign = 'right';
     ctx.fillText(M.when + ' 기준 · ' + M.round + ' 종료', W - 76, H - 48);
     return cv;
@@ -7141,7 +7313,7 @@ apply(DATA);
 
     /* 발자취 */
     ctx.textAlign = 'left'; ctx.fillStyle = '#5b687c'; ctx.font = resPngF(26, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.23.0', 76, H - 52);
+    ctx.fillText('STEPBACK SCOREBOARD v2.24.0', 76, H - 52);
     ctx.textAlign = 'right';
     ctx.fillText(M.when + ' 기준 · ' + M.round + ' 종료', W - 76, H - 52);
     return cv;
@@ -7511,6 +7683,7 @@ apply(DATA);
         case 'posleft':      tapPoss('left'); break;
         case 'posright':     tapPoss('right'); break;
         case 'swap':         confirmSwap(el); break;
+        case 'lock':         toggleLock(); break;
       }
     }
   });
@@ -7570,8 +7743,15 @@ apply(DATA);
       var as2 = mcg.querySelector('[data-mi="' + i + '"][data-side="away"]');
       if(!hs || !as2) continue;
       var h = hs.value, a2 = as2.value;
-      for(var k = 0; k < hs.options.length; k++) hs.options[k].disabled = (hs.options[k].value === a2);
-      for(var k2 = 0; k2 < as2.options.length; k2++) as2.options[k2].disabled = (as2.options[k2].value === h);
+      /* v2.24.0: disabled 가 이미 같으면 쓰지 않는다(패킷마다 option 6개가 변경으로 잡히던 것 제거) */
+      for(var k = 0; k < hs.options.length; k++){
+        var dh = (hs.options[k].value === a2);
+        if(hs.options[k].disabled !== dh) hs.options[k].disabled = dh;
+      }
+      for(var k2 = 0; k2 < as2.options.length; k2++){
+        var da = (as2.options[k2].value === h);
+        if(as2.options[k2].disabled !== da) as2.options[k2].disabled = da;
+      }
     }
   }
   /* 설정 — 3파전 팀 조합 편집 */
@@ -7647,6 +7827,7 @@ apply(DATA);
       case 'f': case 'F': e.preventDefault(); toggleFS(); break;
       case 'g': case 'G': e.preventDefault(); if(S.finalOn) hideFinal(); else showFinal(); break;
       case 'Escape': closeModal(); break;
+      case 'l': case 'L': toggleLock(); break;
     }
   });
 
@@ -10728,6 +10909,7 @@ apply(DATA);
   rmInit();
   obThemeBoot();
   obOpBoot();
+  paintLock();           /* v2.24.0: 조작 잠금 토글 초기 표시(기본 해제) */
   render();
   paintFsBtn();          /* v2-14.2: 상단 전체화면 버튼 글자(⛶ 전체화면 / ✕ 해제) 초기화 */
 
