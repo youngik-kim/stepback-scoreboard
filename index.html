@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>STEPBACK SCOREBOARD · 전자점수판 v2.24.0</title>
+<title>STEPBACK SCOREBOARD · 전자점수판 v2.25.0</title>
 <!-- 오버레이 모드(?mode=obs)는 첫 페인트부터 배경이 투명해야 방송 화면에 검은 판이 스치지 않는다 -->
 <script>try{var q=location.search;if(/([?&])(mode=obs|obs=1)(&|$)/.test(q)){document.documentElement.className+=' obs-html';}var tm=/([?&])theme=([a-z]+)/.exec(q),th=tm?tm[2]:null;if(!th){try{th=localStorage.getItem('bball_sb2_obs_theme');}catch(e){}}if(!/^(default|broadcast|pill|bold)$/.test(th||''))th='default';document.documentElement.setAttribute('data-obtheme',th);var om=/([?&])op=(\d{1,3})/.exec(q),op=om?parseInt(om[2],10):null;if(op===null||isNaN(op)){try{var ov=localStorage.getItem('bball_sb2_obs_op');op=ov?parseInt(ov,10):null;}catch(e){op=null;}}if(op===null||isNaN(op)){op=85;}else{if(op<20)op=20;if(op>100)op=100;}document.documentElement.style.setProperty('--obs-op',(op/100).toFixed(2));document.documentElement.setAttribute('data-obop',String(op));}catch(e){}</script>
 <style>
@@ -282,6 +282,11 @@
   body.ctrl-locked #panel #btnSwap,
   body.ctrl-locked .sheet [data-dur],
   body.ctrl-locked .sheet [data-cmd="reset"],
+  body.ctrl-locked #btnFinal,
+  body.ctrl-locked #matchBar .mb,
+  body.ctrl-locked .sheet [data-fmt],
+  body.ctrl-locked .sheet [data-cmd="match-order"],
+  body.ctrl-locked .sheet [data-cmd="final"],
   body.ctrl-locked #finOv [data-cmd="fin-reset"]{
     opacity:.30;filter:grayscale(.8);cursor:not-allowed;
   }
@@ -1387,7 +1392,7 @@
     background:var(--amber);padding:5px 9px;border-radius:7px;
   }
   .ob-clock{font-size:46px;line-height:1;font-weight:900;letter-spacing:-.03em;color:#f4f7fc}
-  #obsBar.brk .ob-clock{color:var(--amber)}
+  #obsBar.brk .ob-clock{color:#5ad2ff}
   .ob-shot{display:flex;align-items:baseline;gap:6px;flex:0 0 auto;padding-left:2px}
   .ob-shot .lbl{font-size:12px;font-weight:800;letter-spacing:.16em;color:#77839a}
   .ob-shot .num{font-size:42px;line-height:1;font-weight:900;color:var(--green);text-shadow:0 0 16px rgba(16,232,117,.35)}
@@ -1684,7 +1689,7 @@
   :root[data-obtheme="broadcast"] .ob-clock{
     font-size:clamp(20px,2.4vw,34px);color:#fff;letter-spacing:0;text-shadow:none;
   }
-  :root[data-obtheme="broadcast"] #obsBar.brk .ob-clock{color:#ffd068}
+  :root[data-obtheme="broadcast"] #obsBar.brk .ob-clock{color:#8fe3ff}
   :root[data-obtheme="broadcast"] .ob-shot{gap:5px;padding-left:clamp(6px,.8vw,10px);border-left:1px solid rgba(255,255,255,.12)}
   :root[data-obtheme="broadcast"] .ob-shot .lbl{color:rgba(160,178,200,.7);letter-spacing:.18em;font-size:clamp(8px,.85vw,11px)}
   :root[data-obtheme="broadcast"] .ob-shot .num{color:rgba(150,240,190,.92);text-shadow:none;font-size:clamp(18px,2.2vw,30px)}
@@ -1746,7 +1751,7 @@
     background:none;color:rgba(255,216,120,.9);border:0;
   }
   :root[data-obtheme="pill"] .ob-clock{font-size:clamp(14px,1.6vw,20px);font-weight:700;color:#fff;letter-spacing:0}
-  :root[data-obtheme="pill"] #obsBar.brk .ob-clock{color:rgba(255,208,104,.95)}
+  :root[data-obtheme="pill"] #obsBar.brk .ob-clock{color:rgba(159,230,255,.95)}
   :root[data-obtheme="pill"] .ob-shot{gap:5px;padding-left:8px;border-left:1px solid rgba(255,255,255,.10)}
   :root[data-obtheme="pill"] .ob-shot .lbl{font-size:8px;letter-spacing:.16em;color:rgba(160,178,200,.7)}
   :root[data-obtheme="pill"] .ob-shot .num{font-size:clamp(13px,1.5vw,19px);color:rgba(150,240,190,.92);text-shadow:none}
@@ -1813,7 +1818,7 @@
     background:none;border:0;padding:0;color:#fff;box-shadow:none;
     font-size:clamp(22px,2.6vw,38px);letter-spacing:0;text-shadow:none;
   }
-  :root[data-obtheme="bold"] #obsBar.brk .ob-clock{background:none;border:0;color:#ffcf63}
+  :root[data-obtheme="bold"] #obsBar.brk .ob-clock{background:none;border:0;color:#8fe3ff}
   :root[data-obtheme="bold"] .ob-shot{gap:5px;padding-left:8px;border-left:1px solid rgba(255,255,255,.12)}
   :root[data-obtheme="bold"] .ob-shot .lbl{font-size:clamp(8px,.85vw,11px);color:rgba(200,175,120,.8);letter-spacing:.18em}
   :root[data-obtheme="bold"] .ob-shot .num{
@@ -1888,6 +1893,21 @@
   #obsBar .ob-clock.warn60{color:var(--amber)}
   #obsBar .ob-clock.warn10{color:var(--red);animation:clockPulse 1s ease-in-out infinite}
   @media (prefers-reduced-motion:reduce){ #obsBar .ob-clock.warn10{animation:none} }
+  /* v2.25.0 (G-5) OBS 바 휴식 상태 — warn60(앰버)과 구분: 시안 '휴식' 배지 + `⏸` 칩 + 시안 시계 */
+  .ob-pause{
+    display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+    font-size:15px;line-height:1;font-weight:900;color:#8fe3ff;
+    padding:3px 6px;border-radius:6px;
+    background:rgba(90,210,255,.16);border:1px solid rgba(90,210,255,.44);
+    font-variant-emoji:text;
+  }
+  .ob-pause[hidden]{display:none}
+  #obsBar.brk .ob-q{background:#5ad2ff;color:#04141f}
+  :root[data-obtheme="broadcast"] #obsBar.brk .ob-q{background:rgba(90,210,255,.16);color:#9fe6ff;border:1px solid rgba(90,210,255,.38)}
+  :root[data-obtheme="pill"] #obsBar.brk .ob-q{background:none;color:rgba(159,230,255,.95);border:0}
+  :root[data-obtheme="bold"] #obsBar.brk .ob-q{background:rgba(90,210,255,.16);color:#9fe6ff;border:1px solid rgba(90,210,255,.38)}
+  body.mode-remote .ob-pause{font-size:clamp(9px,2.4vw,11px);padding:2px 4px;border-radius:4px}
+  body.obs-overlay .ob-pause{font-size:clamp(10px,1.1vw,15px);padding:2px 5px}
   #obsBar .ob-shot .num{
     min-width:2.05ch;text-align:right;
     font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
@@ -3106,6 +3126,13 @@ apply(DATA);
     상단 버튼 `🔒 잠김`(붉은 강조), 잠긴 버튼 흐림. 점수·파울·시계 시작/정지는 그대로 동작. 잠금은 이 화면에만(동기화 안 함)
   · v2.24.0: ⚡ `render()` 변경분만 쓰기 — 상태 서명이 같으면 통째로 건너뛰고, 달라져도 `setTxt`/`setCls`/`setAttr` 로
     값이 실제로 바뀐 노드만 고친다. `applyColors`·`paintObs`·`syncMatchSelects` 도 서명 비교로 불필요한 DOM 쓰기 제거(12/14 S-9)
+  · v2.25.0: ⏸ OBS 바 휴식 상태 구분(12/19 G-5) — `#obsBar.brk` 이면 쿼터 배지가 시안 `휴식` 으로 바뀌고 `⏸` 칩이 붙는다.
+    휴식 시계도 앰버 → 시안(#5ad2ff)으로 바뀌어 '마지막 1분 경고'(warn60 앰버)와 한눈에 구분된다(기본·심플 3테마 공통)
+  · v2.25.0: 🔒 잠금 빈틈 차단(12/19 U-9) — 잠금(`🔒`) 중에는 키보드 `G`·`🏁 경기 종료 · FINAL` 버튼·설정의 `3파전`/`순서 변경`·
+    `G1~G4`·3파전 경기 선택이 동작하지 않는다(잠금 배지·버튼 흔들림 안내). 잠금 상태는 `sessionStorage` 에 저장돼 새로고침 뒤에도 유지되고,
+    경기 종료가 자동으로(FINAL) 뜰 때만 잠금이 풀린다
+  · v2.25.0: 🔋 수신 창(OBS 오버레이·전광판) BUS 폴링 중지(12/19 S-12) — BroadcastChannel 이 살아 있으면 같은 기기 상태가 0ms 로
+    오므로 1.5초 localStorage 폴링을 끈다(유휴 wakeup 1.1→0.4회/초). BC 미지원·비활성 브라우저는 기존 폴백 폴링 유지
   · v2.23.0: 🖼 FINAL 카드의 PNG 버튼을 하나로 — 짧게 누르면 가로 1600×1000, 길게(0.5초) 누르면
     세로 1080×1920. 모바일 카드 버튼이 5개(3줄) → 4개(2줄)로 줄고 `✕` 는 카드 오른쪽 위로 옮겼다(12/11 U-3)
   · v2.23.0: 📤 FINAL 카드 공유 — 카드를 세로 9:16 이미지로 만들어 navigator.share 로 카톡·인스타에
@@ -3559,6 +3586,7 @@ apply(DATA);
   <div class="ob-spacer"></div>
   <div class="ob-center">
     <span class="ob-g" id="obG" hidden>1경기</span>
+    <span class="ob-pause" id="obPause" hidden aria-hidden="true">⏸</span>
     <span class="ob-q" id="obQ">Q1</span>
     <span class="ob-clock" id="obClock">09:00</span>
   </div>
@@ -5169,6 +5197,10 @@ apply(DATA);
   function busPollWant(){
     var role = (typeof RM !== 'undefined' && RM && RM.role) ? RM.role : 'recv';
     if(role === 'send') return 0;
+    /* v2.25.0 (S-12): BroadcastChannel 이 살아 있으면 같은 기기 상태가 0ms 로 오므로
+       수신 창(오버레이·전광판)의 localStorage BUS 폴링을 끈다(유휴 t1500 wakeup 0).
+       BC 미지원·비활성 브라우저만 아래 폴백 폴링을 유지한다 */
+    if(bcAlive()) return 0;
     if(document.hidden) return 4000;
     return (Date.now() - BP.lastApply < 8000) ? 500 : 1500;
   }
@@ -5491,7 +5523,10 @@ apply(DATA);
     setTxt(af, 'F' + (S.away.fouls >= 5 ? '5+' : S.away.fouls));
     setCls(hf, 'over', S.home.fouls >= 5);
     setCls(af, 'over', S.away.fouls >= 5);
-    setTxt($('obQ'), S.q === 4 ? 'OT' : 'Q' + (S.q + 1));
+    /* v2.25.0 (G-5): 휴식 중에는 쿼터 배지를 '휴식'으로 바꾸고 ⏸ 칩을 띄워 warn60(마지막 1분 경고)과 구분한다 */
+    setTxt($('obQ'), brk ? '휴식' : (S.q === 4 ? 'OT' : 'Q' + (S.q + 1)));
+    var obp = $('obPause');
+    if(obp && obp.hidden !== !brk) obp.hidden = !brk;
     var og = $('obG');
     if(og){
       var ogHide = (S.format !== '2');
@@ -5801,7 +5836,7 @@ apply(DATA);
       /* v2.21.0: 마지막 쿼터(4Q·OT)가 끝나고 이긴 팀이 있으면 휴식 대신 FINAL 결과 카드로 닫는다.
          동점이면 OT·연장을 이어 갈 수 있게 기존대로 휴식 카운트로 넘긴다. */
       if(S.q >= 3 && S.home.score !== S.away.score){
-        showFinal();
+        showFinal(true);          /* v2.25.0 (U-9): 자동 종료 틱은 잠금 중에도 FINAL 카드를 띄운다 */
       } else {
         endQuarter();
       }
@@ -5958,13 +5993,17 @@ apply(DATA);
      · 잠금 중: 시계 카드 위 `🔒 조작 잠금 중` 배지 · 상단 버튼 `🔒 잠김`(붉은 강조) · 잠긴 버튼 흐림
      · 잠기는 것: 쿼터 버튼(Q·다음 쿼터) · 샷클락(24/14·±1초·샷클락 카드 터치) · 경기 시계 ±1분/±1초
        · 경기 리셋 · 좌우 변경 · 쿼터 시간 칩
+     · v2.25.0 (U-9): 키보드 G · `🏁 경기 종료 · FINAL` · 설정의 3파전/순서 변경 · G1~G4 · 3파전 경기 선택도 잠근다
+       (자동 종료 틱이 띄우는 FINAL 은 예외 — 그때만 잠금이 풀린다). 잠금 상태는 sessionStorage 로 새로고침 뒤에도 유지
      · 잠기지 않는 것: 점수·팀파울·공격권·시계 시작/정지 · 패널/설정/화면 전환
      · 이 화면의 로컬 상태(저장·동기화하지 않는다 → 전광판·OBS·다른 기기에는 영향 없음)
      ============================================================ */
   var ctrlLock = false;
+  var LOCK_SS_KEY = 'bball_sb2_ctrl_lock';   /* v2.25.0 (U-9): 탭 세션 동안 잠금 유지 — 새로고침해도 풀리지 않는다 */
   var LOCK_CTRL_SEL = '#qbtns .qbtn, #shotCard, #btn24, #btn14, #btnShotMinus, #btnShotPlus, ' +
                       '#panel [data-min], #panel [data-sec], #panel #btnSwap, ' +
-                      '.sheet [data-dur], .sheet [data-cmd="reset"], #finOv [data-cmd="fin-reset"]';
+                      '.sheet [data-dur], .sheet [data-cmd="reset"], #finOv [data-cmd="fin-reset"], ' +
+                      '#btnFinal, #matchBar .mb, .sheet [data-fmt], .sheet [data-cmd="match-order"], .sheet [data-cmd="final"]';
   function paintLock(){
     var on = !!ctrlLock;
     setCls(document.body, 'ctrl-locked', on);
@@ -5988,6 +6027,7 @@ apply(DATA);
     ctrlLock = on;
     if(on) disarmBtn();
     paintLock();
+    try { sessionStorage.setItem(LOCK_SS_KEY, on ? '1' : '0'); } catch(e){}   /* v2.25.0 (U-9): 새로고침 유지 */
     try { if(navigator.vibrate) navigator.vibrate(on ? 22 : 8); } catch(e){}
   }
   function toggleLock(){ setLock(!ctrlLock); }
@@ -6108,6 +6148,7 @@ apply(DATA);
   }
   /* 경기 방식 2파전 / 3파전 */
   function setFormat(v){
+    if(ctrlLock){ lockedNotice(); return; }    /* v2.25.0 (U-9): 잠금 중에는 경기 방식을 바꾸지 않는다 */
     storeCurrentScore();                       // 바꾸기 전 점수를 원래 칸에 남긴다
     S.format = (v === '3') ? '3' : '2';
     if(S.format === '2') S.matchIdx = -1;
@@ -6119,6 +6160,7 @@ apply(DATA);
   /* v2-14: 3파전 진행 순서 순환 — 1·2·3 → 2·3·1 → 3·1·2
      팀 조합과 그 경기의 저장 점수(쿼터별)가 함께 따라가도록 book 도 같은 방향으로 돌린다. */
   function rotateMatches(){
+    if(ctrlLock){ lockedNotice(); return; }    /* v2.25.0 (U-9): 잠금 중에는 3파전 순서를 바꾸지 않는다 */
     if(S.format !== '3') return;
     ensureBooks();
     var b = [bookFor('m0'), bookFor('m1'), bookFor('m2')];
@@ -6218,10 +6260,11 @@ apply(DATA);
   function ensureMatchSelection(){
     if(S.format !== '3') return false;
     if(S.matchIdx >= 0 && S.matchIdx <= 2) return false;
-    applyMatch(0, true);          // 브리프대로 3파전 기본은 항상 '1경기(블랙 VS 레드)'
+    applyMatch(0, true, true);    // 브리프대로 3파전 기본은 항상 '1경기(블랙 VS 레드)' (내부 호출 — 잠금 가드 건너뜀)
     return true;
   }
-  function applyMatch(i, plain){
+  function applyMatch(i, plain, skipLock){
+    if(ctrlLock && !skipLock){ lockedNotice(); return; }   /* v2.25.0 (U-9): 잠금 중에는 3파전 경기 선택을 막는다 */
     if(S.finalOn) hideFinal();
     var m = S.matches[i] || MATCH_PRESET[i];
     if(!m) return;
@@ -6251,6 +6294,7 @@ apply(DATA);
   }
   /* 2파전 '몇 번째 경기' 전환 — 그 경기의 같은 쿼터 점수로 복원 */
   function applyGame(n){
+    if(ctrlLock){ lockedNotice(); return; }    /* v2.25.0 (U-9): 잠금 중에는 G1~G4 경기 전환을 막는다 */
     n = Math.max(1, Math.min(4, n | 0));
     if(n === S.gameNo) return;
     if(S.finalOn) hideFinal();
@@ -6569,7 +6613,7 @@ apply(DATA);
     /* 발자취 */
     var fy = cv.height - PAD + 6;
     ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.24.0', PAD, fy);
+    ctx.fillText('STEPBACK SCOREBOARD v2.25.0', PAD, fy);
     ctx.textAlign = 'right';
     ctx.fillText(M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터', W - PAD, fy);
     return cv;
@@ -6722,7 +6766,7 @@ apply(DATA);
                '· 아직 진행하지 않은 쿼터는 —로 표시하고, 팀 전적은 기록이 없는 경기를 빼고 집계합니다.<br>' +
                '· 점수가 바뀌면 이 창도 즉시 갱신됩니다(직접 호출 + postMessage + 400ms 폴링).</p>';
 
-    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.24.0</span><span>' +
+    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.25.0</span><span>' +
                (M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터') + '</span></div>';
 
     var tpl = document.getElementById('resClientTpl');
@@ -7006,10 +7050,12 @@ apply(DATA);
     setTimeout(function(){ try { fxFire('applause'); } catch(e){} }, 720);
   }
   /* 경기 종료 카드를 띄우고 시계·샷클락을 멈춘다 (자동·수동 공통) */
-  function showFinal(){
+  function showFinal(auto){
     if(isDisplay) return;                            /* 전광판은 컨트롤의 상태를 받아 그리기만 한다 */
     if(S.finalOn) return;
-    if(ctrlLock) setLock(false);                     /* v2.24.0: 경기 종료 카드가 뜨면 잠금 자동 해제 */
+    /* v2.25.0 (U-9): 잠금 중에는 수동 FINAL(키보드 G·버튼)을 막는다 — 자동 종료 틱만 auto=true 로 통과 */
+    if(ctrlLock && !auto){ lockedNotice(); return; }
+    if(ctrlLock) setLock(false);                     /* v2.24.0: (자동 종료로) 경기 종료 카드가 뜨면 잠금 자동 해제 */
     try { closeModal(); } catch(e){}                  /* 설정 시트 체에서 눌렀으면 시트를 먼저 접는다 */
     if(S.mode === 'break'){
       if(koTimer){ clearTimeout(koTimer); koTimer = null; }
@@ -7158,7 +7204,7 @@ apply(DATA);
 
     /* 발자취 */
     ctx.textAlign = 'left'; ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.24.0', 76, H - 48);
+    ctx.fillText('STEPBACK SCOREBOARD v2.25.0', 76, H - 48);
     ctx.textAlign = 'right';
     ctx.fillText(M.when + ' 기준 · ' + M.round + ' 종료', W - 76, H - 48);
     return cv;
@@ -7313,7 +7359,7 @@ apply(DATA);
 
     /* 발자취 */
     ctx.textAlign = 'left'; ctx.fillStyle = '#5b687c'; ctx.font = resPngF(26, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.24.0', 76, H - 52);
+    ctx.fillText('STEPBACK SCOREBOARD v2.25.0', 76, H - 52);
     ctx.textAlign = 'right';
     ctx.fillText(M.when + ' 기준 · ' + M.round + ' 종료', W - 76, H - 52);
     return cv;
@@ -10909,7 +10955,11 @@ apply(DATA);
   rmInit();
   obThemeBoot();
   obOpBoot();
-  paintLock();           /* v2.24.0: 조작 잠금 토글 초기 표시(기본 해제) */
+  /* v2.25.0 (U-9): 새로고침해도 잠금 유지 — 컨트롤 화면에서 sessionStorage 에 저장된 잠금을 복원 */
+  if(!isDisplay && !obsMode && !recMode){
+    try { if(sessionStorage.getItem(LOCK_SS_KEY) === '1') ctrlLock = true; } catch(e){}
+  }
+  paintLock();           /* v2.24.0: 조작 잠금 토글 초기 표시(기본 해제 / 복원) */
   render();
   paintFsBtn();          /* v2-14.2: 상단 전체화면 버튼 글자(⛶ 전체화면 / ✕ 해제) 초기화 */
 
