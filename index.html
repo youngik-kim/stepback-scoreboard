@@ -3134,7 +3134,7 @@ apply(DATA);
     `render()` 가 조기 반환해 컨트롤 카드·OBS 바에 이전 점수(예: 6)가 남았다. 이제 `paintTeam()` 이 캐시를 함께 갱신한다
   · v2.26.0: 🔒 잠금 중 스낵바 `↩ 되돌리기` 차단(12/21 U-11) — `undoNow()` 가 `ctrlLock` 을 확인해 되돌리지 않고 잠금 안내(배지·버튼 흔들림).
     잠금 중에는 스낵바 버튼이 `🔒 잠금 중` 으로 바뀌고 흐려지며, 잠금을 풀면 남은 초(`↩ 되돌리기 3`)로 돌아온다
-  · v2.26.0: ⚡ FINAL 카드 9:16 PNG 미리 생성을 유휴 시간으로(12/21 S-14) — 카드가 뜬 직후가 아니라 `requestIdleCallback`
+  · v2.26.0: ⚡ FINAL 카드 9:16 PNG 미리 생성을 유휴 시간으로(12/21 S-14) — 카드 등장(.26s)이 끝난 뒤(320ms) `requestIdleCallback`
     (미지원은 700ms `setTimeout`) 때 만들어 카드 진입·버튼 반응이 69~152ms(4× CPU) 끊기지 않는다. 유휴 전에 `📤 공유` 를 누르면 그 자리에서 바로 만든다
   · v2.25.0: ⏸ OBS 바 휴식 상태 구분(12/19 G-5) — `#obsBar.brk` 이면 쿼터 배지가 시안 `휴식` 으로 바뀌고 `⏸` 칩이 붙는다.
     휴식 시계도 앰버 → 시안(#5ad2ff)으로 바뀌어 '마지막 1분 경고'(warn60 앰버)와 한눈에 구분된다(기본·심플 3테마 공통)
@@ -7460,18 +7460,23 @@ apply(DATA);
   }
   function finShareReset(){ finShareCancel(); finShareFile = null; finShareKey = ''; }
   /* v2.26.0 (S-14): 9:16 PNG 미리 생성을 유휴 시간으로 — 카드가 뜨는 순간 메인 스레드를 69~152ms(4× CPU)
-     끊던 것을 옮겼다. requestIdleCallback 미지원이면 700ms 뒤 setTimeout. 유휴 전에 📤 공유를 누르면
-     finShare() 가 그 자리에서 바로(동기 toDataURL) 만든다 */
+     끊던 것을 옮겼다. 카드 등장(finPop .26s)이 끝난 뒤(320ms) requestIdleCallback 으로 넘기고,
+     미지원이면 700ms 뒤 setTimeout. 유휴 전에 📤 공유를 누르면 finShare() 가 그 자리에서 바로(동기 toDataURL) 만든다 */
   function finShareSchedule(){
     finShareCancel();
     var run = function(){
       finShareIdleId = 0; finShareDelayId = 0;
       try { if(S.finalOn) finSharePrep(); } catch(e){}
     };
-    if(window.requestIdleCallback){
-      try { finShareIdleId = requestIdleCallback(run, { timeout: 1500 }); return; } catch(e){}
-    }
-    finShareDelayId = setTimeout(run, 700);
+    var arm = function(){
+      finShareDelayId = 0;
+      if(!S.finalOn) return;
+      if(window.requestIdleCallback){
+        try { finShareIdleId = requestIdleCallback(run, { timeout: 1500 }); return; } catch(e){}
+      }
+      finShareDelayId = setTimeout(run, 700);
+    };
+    finShareDelayId = setTimeout(arm, 320);   /* 카드 등장 첫 프레임·버튼 반응을 먼저 살린다 */
   }
   function finSharePrep(sync){
     var M = finModel();
