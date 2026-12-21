@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>STEPBACK SCOREBOARD · 전자점수판 v2.25.0</title>
+<title>STEPBACK SCOREBOARD · 전자점수판 v2.26.0</title>
 <!-- 오버레이 모드(?mode=obs)는 첫 페인트부터 배경이 투명해야 방송 화면에 검은 판이 스치지 않는다 -->
 <script>try{var q=location.search;if(/([?&])(mode=obs|obs=1)(&|$)/.test(q)){document.documentElement.className+=' obs-html';}var tm=/([?&])theme=([a-z]+)/.exec(q),th=tm?tm[2]:null;if(!th){try{th=localStorage.getItem('bball_sb2_obs_theme');}catch(e){}}if(!/^(default|broadcast|pill|bold)$/.test(th||''))th='default';document.documentElement.setAttribute('data-obtheme',th);var om=/([?&])op=(\d{1,3})/.exec(q),op=om?parseInt(om[2],10):null;if(op===null||isNaN(op)){try{var ov=localStorage.getItem('bball_sb2_obs_op');op=ov?parseInt(ov,10):null;}catch(e){op=null;}}if(op===null||isNaN(op)){op=85;}else{if(op<20)op=20;if(op>100)op=100;}document.documentElement.style.setProperty('--obs-op',(op/100).toFixed(2));document.documentElement.setAttribute('data-obop',String(op));}catch(e){}</script>
 <style>
@@ -299,7 +299,7 @@
     font-size:11.5px;font-weight:800;line-height:1;
   }
   .plock.on{background:#3a1214;border-color:#ff5b52;color:#ffd9d6}
-  @media (prefers-reduced-motion:reduce){ .lockbadge.shake,.tb-btn.lk.shake{animation:none} }
+  @media (prefers-reduced-motion:reduce){ .lockbadge.shake,.tb-btn.lk.shake,#snackUndo.shake{animation:none} }
   .pos{
     position:absolute;top:50%;transform:translateY(-50%);z-index:3;
     width:96px;height:96px;padding:0;border:0;background:none;
@@ -1374,6 +1374,9 @@
   }
   #snackUndo:active{background:#24354e}
   #snackUndo b{color:var(--amber);font-variant-numeric:tabular-nums}
+  /* v2.26.0 (U-11) 잠금 중 되돌리기 — 흐린 버튼 + '🔒 잠금 중' 문구, 누르면 흔들림 안내 */
+  #snackUndo.locked{background:#141c29;border-color:#2c3a50;color:#8b96a8}
+  #snackUndo.shake{animation:lockNudge .36s ease}
   body.obs-overlay #snack, body.display-mode #snack{display:none !important}
   @media (max-width:430px){ #snack{font-size:12.5px;padding:8px 8px 8px 11px;gap:7px} #snackMsg{max-width:38vw} }
   .ob-center{
@@ -3126,6 +3129,13 @@ apply(DATA);
     상단 버튼 `🔒 잠김`(붉은 강조), 잠긴 버튼 흐림. 점수·파울·시계 시작/정지는 그대로 동작. 잠금은 이 화면에만(동기화 안 함)
   · v2.24.0: ⚡ `render()` 변경분만 쓰기 — 상태 서명이 같으면 통째로 건너뛰고, 달라져도 `setTxt`/`setCls`/`setAttr` 로
     값이 실제로 바뀐 노드만 고친다. `applyColors`·`paintObs`·`syncMatchSelects` 도 서명 비교로 불필요한 DOM 쓰기 제거(12/14 S-9)
+  · v2.26.0: 🩹 2단계 초기화 직후 이전 점수가 남던 버그 수정(12/21 G-7) — 점수 버튼(`addScore`)·팀파울(`changeFouls`)이 `render()` 를
+    거치지 않고 직접 그리면서 서명 캐시(`lastRenderSig`·`pcObsSig`)가 옛 값으로 남아, 초기화 뒤 상태가 처음(0:0)과 같아지면
+    `render()` 가 조기 반환해 컨트롤 카드·OBS 바에 이전 점수(예: 6)가 남았다. 이제 `paintTeam()` 이 캐시를 함께 갱신한다
+  · v2.26.0: 🔒 잠금 중 스낵바 `↩ 되돌리기` 차단(12/21 U-11) — `undoNow()` 가 `ctrlLock` 을 확인해 되돌리지 않고 잠금 안내(배지·버튼 흔들림).
+    잠금 중에는 스낵바 버튼이 `🔒 잠금 중` 으로 바뀌고 흐려지며, 잠금을 풀면 남은 초(`↩ 되돌리기 3`)로 돌아온다
+  · v2.26.0: ⚡ FINAL 카드 9:16 PNG 미리 생성을 유휴 시간으로(12/21 S-14) — 카드가 뜬 직후가 아니라 `requestIdleCallback`
+    (미지원은 700ms `setTimeout`) 때 만들어 카드 진입·버튼 반응이 69~152ms(4× CPU) 끊기지 않는다. 유휴 전에 `📤 공유` 를 누르면 그 자리에서 바로 만든다
   · v2.25.0: ⏸ OBS 바 휴식 상태 구분(12/19 G-5) — `#obsBar.brk` 이면 쿼터 배지가 시안 `휴식` 으로 바뀌고 `⏸` 칩이 붙는다.
     휴식 시계도 앰버 → 시안(#5ad2ff)으로 바뀌어 '마지막 1분 경고'(warn60 앰버)와 한눈에 구분된다(기본·심플 3테마 공통)
   · v2.25.0: 🔒 잠금 빈틈 차단(12/19 U-9) — 잠금(`🔒`) 중에는 키보드 `G`·`🏁 경기 종료 · FINAL` 버튼·설정의 `3파전`/`순서 변경`·
@@ -5387,6 +5397,12 @@ apply(DATA);
     setTxt($(key === 'home' ? 'pHomeMeta' : 'pAwayMeta'),
       '팀파울 ' + t.fouls + (t.fouls >= 5 ? ' · BONUS' : ''));
     paintObs();
+    /* v2.26.0 (G-7): addScore·changeFouls 처럼 render() 를 거치지 않고 직접 그리는 경로도
+       서명 캐시(lastRenderSig·pcObsSig)를 지금 상태로 맞춘다 — 캐시가 옛 값(예: 초기 0:0)으로 남으면
+       2단계 초기화로 상태가 처음과 같아질 때 render() 가 조기 반환해 컨트롤 카드·OBS 바에 이전 점수(6 등)가 남는다.
+       paintClock() 은 pcObsSig 를 지금 상태로 갱신만 하고 바뀐 값이 없으면 DOM 을 쓰지 않는다 */
+    lastRenderSig = renderSig();
+    paintClock();
   }
 
   /* ================= 경기 선택 바 (조작 패널) =================
@@ -6020,6 +6036,7 @@ apply(DATA);
     setAttr($('btnLockPanel'), 'title', on ? '조작 잠금 중 — 눌러서 해제 (키보드 L)' : '조작 잠금 — 쿼터·샷클락·리셋 오터치 방지 (키보드 L)');
     var els = document.querySelectorAll(LOCK_CTRL_SEL);
     for(var k = 0; k < els.length; k++) setAttr(els[k], 'aria-disabled', on ? 'true' : 'false');
+    paintSnackLock();          /* v2.26.0 (U-11): 잠금 중에는 스낵바 되돌리기도 `🔒 잠금 중` 으로 */
   }
   function setLock(on){
     on = !!on;
@@ -6045,33 +6062,66 @@ apply(DATA);
     }, 420);
     try { if(navigator.vibrate) navigator.vibrate(30); } catch(e){}
   }
-  var undoT = null, undoIv = null, undoFn = null;
+  var undoT = null, undoIv = null, undoFn = null, undoLeft = 5, undoMsg = '', undoMsgT = null;
   function hideUndo(){
     if(undoIv){ clearInterval(undoIv); undoIv = null; }
     if(undoT){ clearTimeout(undoT); undoT = null; }
+    if(undoMsgT){ clearTimeout(undoMsgT); undoMsgT = null; }
     undoFn = null;
     var s = $('snack');
     if(s){ s.classList.remove('show'); s.hidden = true; }
   }
+  /* v2.26.0 (U-11): 잠금 중에는 스낵바 되돌리기 버튼을 `🔒 잠금 중` 으로 바꾸고 흐리게 — 잠금을 풀면 남은 초로 돌아온다 */
+  function paintSnackLock(){
+    var btn = $('snackUndo'); if(!btn) return;
+    var on = !!ctrlLock;
+    setCls(btn, 'locked', on);
+    setAttr(btn, 'aria-disabled', on ? 'true' : 'false');
+    setAttr(btn, 'title', on ? '잠금 중에는 되돌릴 수 없어요 — 잠금을 풀고 다시 눌러주세요 (키보드 L)' : '실행 전 상태로 되돌리기');
+    if(on){
+      if(btn.getAttribute('data-lockview') !== '1'){ btn.setAttribute('data-lockview', '1'); btn.innerHTML = '🔒 잠금 중'; }
+    } else if(btn.getAttribute('data-lockview') === '1'){
+      btn.removeAttribute('data-lockview');
+      btn.innerHTML = '↩ 되돌리기 <b id="snackSec">' + Math.max(0, undoLeft) + '</b>';
+    }
+  }
   function showUndo(msg, fn){
     var s = $('snack'); if(!s) return;
     undoFn = fn;
+    undoMsg = msg;
+    undoLeft = 5;
+    if(undoMsgT){ clearTimeout(undoMsgT); undoMsgT = null; }
     setTxt($('snackMsg'), msg);
-    var sec = $('snackSec'); if(sec) sec.textContent = '5';
+    var btn = $('snackUndo');
+    if(btn){ btn.removeAttribute('data-lockview'); btn.innerHTML = '↩ 되돌리기 <b id="snackSec">5</b>'; }
+    paintSnackLock();
     s.hidden = false;
     void s.offsetWidth;
     s.classList.add('show');
-    var left = 5;
     if(undoIv) clearInterval(undoIv);
     undoIv = setInterval(function(){
-      left -= 1;
-      if(sec) sec.textContent = String(Math.max(0, left));
-      if(left <= 0) hideUndo();
+      undoLeft -= 1;
+      var sec = $('snackSec'); if(sec) sec.textContent = String(Math.max(0, undoLeft));
+      if(undoLeft <= 0) hideUndo();
     }, 1000);
     if(undoT) clearTimeout(undoT);
     undoT = setTimeout(hideUndo, 5200);
   }
   function undoNow(){
+    /* v2.26.0 (U-11): 잠금 중에는 되돌리기로 상태가 바뀌지 않게 차단 — 잠긴 다른 조작과 같은 안내 */
+    if(ctrlLock){
+      lockedNotice();
+      var sb = $('snackUndo');
+      if(sb){ sb.classList.remove('shake'); void sb.offsetWidth; sb.classList.add('shake'); }
+      setTxt($('snackMsg'), '🔒 잠금 중에는 되돌릴 수 없어요');
+      if(undoMsgT) clearTimeout(undoMsgT);
+      undoMsgT = setTimeout(function(){
+        undoMsgT = null;
+        var s2 = $('snack');
+        if(s2 && !s2.hidden) setTxt($('snackMsg'), undoMsg);
+      }, 1600);
+      return;
+    }
     var f = undoFn;
     hideUndo();
     if(f) f();
@@ -6613,7 +6663,7 @@ apply(DATA);
     /* 발자취 */
     var fy = cv.height - PAD + 6;
     ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.25.0', PAD, fy);
+    ctx.fillText('STEPBACK SCOREBOARD v2.26.0', PAD, fy);
     ctx.textAlign = 'right';
     ctx.fillText(M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터', W - PAD, fy);
     return cv;
@@ -6766,7 +6816,7 @@ apply(DATA);
                '· 아직 진행하지 않은 쿼터는 —로 표시하고, 팀 전적은 기록이 없는 경기를 빼고 집계합니다.<br>' +
                '· 점수가 바뀌면 이 창도 즉시 갱신됩니다(직접 호출 + postMessage + 400ms 폴링).</p>';
 
-    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.25.0</span><span>' +
+    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.26.0</span><span>' +
                (M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터') + '</span></div>';
 
     var tpl = document.getElementById('resClientTpl');
@@ -7072,7 +7122,7 @@ apply(DATA);
     finShareReset();
     render(); save(); publish();
     finSfx();
-    setTimeout(function(){ try { if(S.finalOn) finSharePrep(); } catch(e){} }, 260);   /* 공유할 9:16 파일을 미리 만든다 */
+    finShareSchedule();   /* v2.26.0 (S-14): 공유할 9:16 파일은 카드가 뜬 뒤 유휴 시간에 만든다 — 카드 진입·버튼 반응이 끊기지 않게 */
     /* v2.22.0 (T-2): 마감 멘트 — 카드가 뜨고 0.9초 뒤에 한 번 읽는다.
        · 음성 설정(S.voice)을 그대로 존중한다(꺼져 있으면 speakKo 가 바로 false 로 빠진다)
        · 카드를 닫거나 새 경기를 시작하면 guard 가 false 가 되어 읽지 않는다 */
@@ -7204,7 +7254,7 @@ apply(DATA);
 
     /* 발자취 */
     ctx.textAlign = 'left'; ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.25.0', 76, H - 48);
+    ctx.fillText('STEPBACK SCOREBOARD v2.26.0', 76, H - 48);
     ctx.textAlign = 'right';
     ctx.fillText(M.when + ' 기준 · ' + M.round + ' 종료', W - 76, H - 48);
     return cv;
@@ -7359,7 +7409,7 @@ apply(DATA);
 
     /* 발자취 */
     ctx.textAlign = 'left'; ctx.fillStyle = '#5b687c'; ctx.font = resPngF(26, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.25.0', 76, H - 52);
+    ctx.fillText('STEPBACK SCOREBOARD v2.26.0', 76, H - 52);
     ctx.textAlign = 'right';
     ctx.fillText(M.when + ' 기준 · ' + M.round + ' 종료', W - 76, H - 52);
     return cv;
@@ -7387,7 +7437,8 @@ apply(DATA);
 
   /* ---------- 📤 v2.23.0 (U-4) FINAL 카드 공유 — Web Share API ----------
      · 카드를 세로 1080×1920 PNG 로 만들어 파일째 넘긴다 → 폰에서 카톡·인스타·문자 공유 시트가 바로 뜬다
-     · 파일을 넘기려면 '누른 순간'에 파일이 준비돼 있어야 하므로(사용자 조작 조건) 카드가 뜰 때 미리 만든다
+     · 파일을 넘기려면 '누른 순간'에 파일이 준비돼 있어야 하므로(사용자 조작 조건) 미리 만든다 — v2.26.0 (S-14):
+       카드가 뜨는 순간(showFinal)이 아니라 유휴 시간(requestIdleCallback · 미지원은 700ms setTimeout)에 만든다
      · Web Share 가 없거나 파일 공유를 막은 브라우저는 ① 텍스트만 공유 ② PNG 저장 + 문구 클립보드 복사 로 내려간다
      · 사용자가 공유 시트를 닫으면(AbortError) 아무 말 없이 끝난다 */
   function finShareText(M){
@@ -7401,26 +7452,46 @@ apply(DATA);
       ' (' + M.verdict + ', +' + M.margin + ')';
   }
   var finShareFile = null, finShareKey = '';
-  function finShareReset(){ finShareFile = null; finShareKey = ''; }
-  function finSharePrep(){
+  var finShareIdleId = 0, finShareDelayId = 0;
+  function finShareCancel(){
+    if(finShareIdleId && window.cancelIdleCallback){ try { cancelIdleCallback(finShareIdleId); } catch(e){} }
+    finShareIdleId = 0;
+    if(finShareDelayId){ clearTimeout(finShareDelayId); finShareDelayId = 0; }
+  }
+  function finShareReset(){ finShareCancel(); finShareFile = null; finShareKey = ''; }
+  /* v2.26.0 (S-14): 9:16 PNG 미리 생성을 유휴 시간으로 — 카드가 뜨는 순간 메인 스레드를 69~152ms(4× CPU)
+     끊던 것을 옮겼다. requestIdleCallback 미지원이면 700ms 뒤 setTimeout. 유휴 전에 📤 공유를 누르면
+     finShare() 가 그 자리에서 바로(동기 toDataURL) 만든다 */
+  function finShareSchedule(){
+    finShareCancel();
+    var run = function(){
+      finShareIdleId = 0; finShareDelayId = 0;
+      try { if(S.finalOn) finSharePrep(); } catch(e){}
+    };
+    if(window.requestIdleCallback){
+      try { finShareIdleId = requestIdleCallback(run, { timeout: 1500 }); return; } catch(e){}
+    }
+    finShareDelayId = setTimeout(run, 700);
+  }
+  function finSharePrep(sync){
     var M = finModel();
     var key = M.home.name + '|' + M.home.score + '|' + M.away.name + '|' + M.away.score + '|' + M.round;
-    if(key === finShareKey) return;
+    if(key === finShareKey && !(sync && !finShareFile)) return;
     finShareKey = key; finShareFile = null;
     var cv, name = finPngNameV(M);
-    try { cv = finPngCanvasV(M); } catch(e){ return; }
+    try { cv = finPngCanvasV(M); } catch(e){ finShareKey = ''; return; }
     var take = function(blob){
       if(!blob) return;
       try { finShareFile = new File([blob], name, { type: 'image/png' }); }
       catch(e){ finShareFile = null; }
     };
-    try { if(cv.toBlob){ cv.toBlob(take, 'image/png'); return; } } catch(e){}
+    if(!sync){ try { if(cv.toBlob){ cv.toBlob(take, 'image/png'); return; } } catch(e){} }
     try {
       var durl = cv.toDataURL('image/png'), bin = atob(durl.split(',')[1]);
       var u8 = new Uint8Array(bin.length);
       for(var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       take(new Blob([u8], { type: 'image/png' }));
-    } catch(e){}
+    } catch(e){ finShareKey = ''; }
   }
   function finShareFallback(M, text){
     var nm = '';
@@ -7434,7 +7505,7 @@ apply(DATA);
   function finShare(btn){
     var M = finModel(), text = finShareText(M), title = 'STEPBACK ' + M.round + ' 결과';
     if(!navigator.share){ finShareFallback(M, text); return; }
-    if(!finShareFile) finSharePrep();                    /* 아직이면 지금이라도 만든다 */
+    if(!finShareFile) finSharePrep(true);                /* v2.26.0 (S-14): 유휴 전에 눌렀으면 이 자리에서 바로 만든다(동기) */
     var said = function(){ finToast('공유 시트를 열었어요'); };
     var fail = function(err){
       if(err && err.name === 'AbortError') return;       /* 사용자가 취소 — 조용히 */
