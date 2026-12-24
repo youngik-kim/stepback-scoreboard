@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>STEPBACK SCOREBOARD · 전자점수판 v2.26.0</title>
+<title>STEPBACK SCOREBOARD · 전자점수판 v2.27.0</title>
 <!-- 오버레이 모드(?mode=obs)는 첫 페인트부터 배경이 투명해야 방송 화면에 검은 판이 스치지 않는다 -->
 <script>try{var q=location.search;if(/([?&])(mode=obs|obs=1)(&|$)/.test(q)){document.documentElement.className+=' obs-html';}var tm=/([?&])theme=([a-z]+)/.exec(q),th=tm?tm[2]:null;if(!th){try{th=localStorage.getItem('bball_sb2_obs_theme');}catch(e){}}if(!/^(default|broadcast|pill|bold)$/.test(th||''))th='default';document.documentElement.setAttribute('data-obtheme',th);var om=/([?&])op=(\d{1,3})/.exec(q),op=om?parseInt(om[2],10):null;if(op===null||isNaN(op)){try{var ov=localStorage.getItem('bball_sb2_obs_op');op=ov?parseInt(ov,10):null;}catch(e){op=null;}}if(op===null||isNaN(op)){op=85;}else{if(op<20)op=20;if(op>100)op=100;}document.documentElement.style.setProperty('--obs-op',(op/100).toFixed(2));document.documentElement.setAttribute('data-obop',String(op));}catch(e){}</script>
 <style>
@@ -343,6 +343,16 @@
   .card.teamcard.home{border-color:var(--c-home-soft)}
   .card.teamcard.away::before{background:var(--c-away);box-shadow:0 0 28px var(--c-away-glow), inset 0 0 0 1px var(--c-away-ring)}
   .card.teamcard.away{border-color:var(--c-away-soft)}
+  /* v2.27.0 (G-8): 전광판 공격 방향 — 공이 있는 팀 점수 카드 바닥에 3px 인디케이터(전광판·단독 전광판에서만) */
+  body.display-mode .card.teamcard.poss::after,
+  body.solo-display .card.teamcard.poss::after{
+    content:'';position:absolute;left:0;right:0;bottom:0;height:3px;z-index:3;
+    background:var(--c-home);box-shadow:0 0 18px var(--c-home-glow);pointer-events:none;
+  }
+  body.display-mode .card.teamcard.away.poss::after,
+  body.solo-display .card.teamcard.away.poss::after{background:var(--c-away);box-shadow:0 0 18px var(--c-away-glow)}
+  /* v2.27.0 (G-8): 전광판에서는 공격 방향이 없을 때(none) 화살표를 숨긴다 — 있을 때만 ▶ 표시 */
+  body.display-mode .pos:not(.on){opacity:0;visibility:hidden}
   .clbl{flex:0 0 auto;text-align:center;font-size:15px;line-height:1;font-weight:700;letter-spacing:.3em;color:var(--dim)}
   .numwrap{position:relative;flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:0}
   .num{
@@ -798,6 +808,21 @@
     box-shadow:0 1px 0 #0a1420, 0 3px 8px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);
   }
 
+  /* v2.27.0 (U-12): 다음 쿼터 버튼 — 좌우 변경 아래, 두 번 눌러 확인(armed는 공통 앰버 강조) */
+  .nextqbtn{
+    width:100%;height:46px;min-height:46px;flex:0 0 auto;border-radius:13px;padding:0 14px;
+    background:linear-gradient(180deg,#16301f 0%,#0f2116 100%);
+    border:1px solid #2f6b43;color:#c9f7da;
+    font-size:15.5px;font-weight:900;letter-spacing:.01em;line-height:1.15;
+    box-shadow:0 3px 0 #08130c, 0 6px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07);
+    transition:background .12s ease,transform .06s ease,box-shadow .06s ease;
+  }
+  .nextqbtn:active{
+    background:linear-gradient(180deg,#1a3a26 0%,#12291b 100%);transform:translateY(2px);
+    box-shadow:0 1px 0 #08130c, 0 3px 8px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .nextqbtn:disabled{opacity:.5}
+
   /* 3파전 경기 선택 — 가로 3칸 컴팩트 칩 (설정에서 3파전일 때만 보인다) */
   .matchbar{
     display:none;flex-direction:column;gap:5px;
@@ -837,6 +862,7 @@
   #panel > .fineadj{order:40}
   #panel > .matchbar{order:65}
   #panel > .swapbtn{order:70}
+  #panel > .nextqbtn{order:72}
   #panel > .btnpair{order:80}
   #panel > .fxpad{order:90}
 
@@ -1291,6 +1317,21 @@
   }
   .ob-team.home .ob-name{color:var(--c-home-text)}
   .ob-team.away .ob-name{color:var(--c-away-text)}
+  /* v2.27.0 (G-8): OBS 바 공격 방향 — 공이 있는 팀에만 ▶ 화살표 + 바닥 3px 인디케이터, none 이면 숨김.
+     .ob-team 을 바 높이만큼 늘려 두고 ::after 를 그 팀 칸의 바닥에 붙인다(글자는 그대로 가운데 정렬). */
+  .ob-team{position:relative;align-self:stretch}
+  .ob-poss{
+    display:none;align-items:center;justify-content:center;flex:0 0 auto;
+    font-style:normal;font-size:15px;line-height:1;font-weight:900;letter-spacing:0;
+    color:var(--c-home-text);text-shadow:0 0 10px var(--c-home-glow);
+  }
+  .ob-poss.on{display:inline-flex}
+  .ob-team.away .ob-poss{color:var(--c-away-text);text-shadow:0 0 10px var(--c-away-glow)}
+  .ob-team.poss::after{
+    content:'';position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;
+    background:var(--c-home);box-shadow:0 0 10px var(--c-home-glow);pointer-events:none;
+  }
+  .ob-team.away.poss::after{background:var(--c-away);box-shadow:0 0 10px var(--c-away-glow)}
   .ob-foul{
     font-size:18px;font-weight:900;letter-spacing:.01em;line-height:1;
     padding:5px 8px;border-radius:7px;
@@ -1342,14 +1383,14 @@
     .ob-3pt{transition:none}
   }
   /* v2.17.0: 2단계 확인 — 첫 탭에 버튼이 '한 번 더' 상태로 바뀐다(3.2초 뒤 자동 해제) */
-  .swapbtn.armed, .resetbtn.armed, .hbtn.reset.armed{
+  .swapbtn.armed, .nextqbtn.armed, .resetbtn.armed, .hbtn.reset.armed{
     background:linear-gradient(180deg,#3d2c07 0%,#2a1e05 100%) !important;
     border-color:var(--amber) !important;color:#ffe6a0 !important;
     box-shadow:0 0 0 2px rgba(245,197,66,.30), 0 0 18px rgba(245,197,66,.22) !important;
     animation:armPulse .9s ease-in-out infinite alternate;
   }
   @keyframes armPulse{from{filter:brightness(1)}to{filter:brightness(1.18)}}
-  @media (prefers-reduced-motion:reduce){ .swapbtn.armed, .resetbtn.armed, .hbtn.reset.armed{animation:none} }
+  @media (prefers-reduced-motion:reduce){ .swapbtn.armed, .nextqbtn.armed, .resetbtn.armed, .hbtn.reset.armed{animation:none} }
   /* v2.17.0: 되돌리기 스낵바 — OBS 바 바로 위 */
   #snack{
     position:fixed;left:50%;bottom:calc(var(--obs-h) + 14px);transform:translateX(-50%) translateY(10px);
@@ -1882,6 +1923,16 @@
   :root[data-obtheme="bold"] body.mode-remote .ob-shot .lbl{display:none}
   :root[data-obtheme="bold"] body.mode-remote .ob-shot .num{font-size:clamp(15px,4.2vw,20px)}
   :root[data-obtheme="bold"] body.mode-remote .ob-shot::after{display:none}
+
+  /* v2.27.0 (G-8) OBS 바 공격 방향 화살표 — 테마·오버레이·폰 폭 크기 보정 */
+  :root[data-obtheme="broadcast"] .ob-poss{font-size:clamp(9px,1vw,13px)}
+  :root[data-obtheme="pill"] .ob-poss{font-size:clamp(8px,.8vw,11px)}
+  :root[data-obtheme="bold"] .ob-poss{font-size:clamp(10px,1.05vw,14px)}
+  :root[data-obtheme="pill"] .ob-team.poss::after{bottom:2px}
+  body.mode-remote .ob-poss{font-size:clamp(8px,2.4vw,12px)}
+  body.obs-overlay .ob-poss{font-size:clamp(9px,.95vw,14px)}
+  @media (max-width:620px){ body.obs-overlay .ob-poss{font-size:9px} }
+  @media (max-width:420px){ body.mode-remote .ob-poss{font-size:8px} }
 
   /* ===================================================================
      v2.16.0 오버레이 숫자 폭 고정 — 시간이 흘러도 바가 들썩이지 않게
@@ -3129,6 +3180,14 @@ apply(DATA);
     상단 버튼 `🔒 잠김`(붉은 강조), 잠긴 버튼 흐림. 점수·파울·시계 시작/정지는 그대로 동작. 잠금은 이 화면에만(동기화 안 함)
   · v2.24.0: ⚡ `render()` 변경분만 쓰기 — 상태 서명이 같으면 통째로 건너뛰고, 달라져도 `setTxt`/`setCls`/`setAttr` 로
     값이 실제로 바뀐 노드만 고친다. `applyColors`·`paintObs`·`syncMatchSelects` 도 서명 비교로 불필요한 DOM 쓰기 제거(12/14 S-9)
+  · v2.27.0: 🧭 OBS 바·전광판 공격 방향 표시(12/23 G-8) — `#obsBar` 의 공이 있는 팀에 `◀`/`▶` 화살표와 바닥 3px 팀컬러 인디케이터,
+    전광판(`?mode=display`)은 기존 큰 화살표 + 그 팀 점수 카드 바닥 3px 인디케이터. `S.poss='none'` 이면 둘 다 숨김.
+    `paintObs()` `oSig`·`paintClock()` `osig` 에 `S.poss` 를 넣어 바뀌는 즉시 반영(4개 테마 공통)
+  · v2.27.0: ↩ 다음 쿼터 2단계 확인 + 5초 되돌리기(12/23 U-12) — 조작 패널 `다음 쿼터 ▶` 버튼(`nextq`)과 키보드 `Q` 가
+    `armConfirm`('한 번 더 누르면 다음 쿼터') 뒤에만 넘긴다. 실행 뒤 스낵바 `↩ 되돌리기` 로 `q·clock·shot·shotOn·mode·running·books`(+점수·팀파울) 복원.
+    잠금(`🔒`) 중에는 기존 잠금 안내만 (변경 없음)
+  · v2.27.0: ⚡ 웹 레코더 스코어바 오프스크린 캐시(12/23 S-15) — `drawRecBar` 를 1920×1080 오프스크린 캔버스에 캐시하고
+    표시 서명(점수·팀명·파울·팀색·쿼터·경기번호·시계 초·샷클락 초·휴식·크기)이 바뀔 때만 다시 그린다. `recFrame()` 은 매 프레임 `drawImage` 1회
   · v2.26.0: 🩹 2단계 초기화 직후 이전 점수가 남던 버그 수정(12/21 G-7) — 점수 버튼(`addScore`)·팀파울(`changeFouls`)이 `render()` 를
     거치지 않고 직접 그리면서 서명 캐시(`lastRenderSig`·`pcObsSig`)가 옛 값으로 남아, 초기화 뒤 상태가 처음(0:0)과 같아지면
     `render()` 가 조기 반환해 컨트롤 카드·OBS 바에 이전 점수(예: 6)가 남았다. 이제 `paintTeam()` 이 캐시를 함께 갱신한다
@@ -3366,6 +3425,9 @@ apply(DATA);
 
     <button class="swapbtn" id="btnSwap" data-cmd="swap">⇄ HOME ↔ AWAY 좌우 변경</button>
 
+    <!-- v2.27.0 (U-12): 다음 쿼터 버튼 — 기존 nextq 명령을 터치로도 쓸 수 있게 패널에 붙인다(2단계 확인 + 5초 되돌리기) -->
+    <button class="nextqbtn" id="btnNextQ" type="button" data-cmd="nextq" title="다음 쿼터로 넘기기 — 두 번 눌러 확인 (키보드 Q)">다음 쿼터 ▶</button>
+
     <button class="finbtn" id="btnFinal" data-cmd="final" title="경기 종료 — FINAL 결과 카드 (키보드 G)">🏁 경기 종료 · FINAL</button>
 
     <div class="btnpair">
@@ -3568,7 +3630,7 @@ apply(DATA);
         <button data-cmd="reset">경기 전체 리셋 (점수·파울·시계)</button>
       </div>
 
-      <p class="hint">키보드: Space 시작/정지 · 1 2 3 홈 +1/+2/+3 · 7 8 9 어웨이 +1/+2/+3 · Q 쿼터 다음 · P 공격권 · S/D 샷클락 24/14 · A 샷클락 정지 · [ ] 샷클락 -1/+1초 · H 조작 패널 · L 조작 잠금</p>
+      <p class="hint">키보드: Space 시작/정지 · 1 2 3 홈 +1/+2/+3 · 7 8 9 어웨이 +1/+2/+3 · Q 쿼터 다음(두 번 눌러 확인 · 5초 되돌리기) · P 공격권 · S/D 샷클락 24/14 · A 샷클락 정지 · [ ] 샷클락 -1/+1초 · H 조작 패널 · L 조작 잠금</p>
 
       <button class="close" data-cmd="modal-close">닫기</button>
     </div>
@@ -3587,8 +3649,9 @@ apply(DATA);
 <div id="obsBar" aria-hidden="true">
   <i class="ob-sweep" id="obSweep"></i>
   <i class="brandlogo ob-logo"></i>
-  <div class="ob-team home">
+  <div class="ob-team home" id="obTeamHome">
     <span class="ob-bar" aria-hidden="true"><b class="ob-mono" id="obMonoHome">형</b></span>
+    <i class="ob-poss" id="obPossHome" aria-hidden="true">◀</i>
     <span class="ob-name" id="obHomeName">형광</span>
     <span class="ob-foul" id="obHomeFoul">F0</span>
   </div>
@@ -3603,9 +3666,10 @@ apply(DATA);
   <div class="ob-shot"><span class="lbl">SHOT</span><span class="num" id="obShot">24</span></div>
   <div class="ob-spacer"></div>
   <div class="ob-score" id="obAwayScore"><span class="ob-num" id="obAwayNum">0</span><i class="ob-3pt" id="ob3ptAway" aria-hidden="true">3PT</i></div>
-  <div class="ob-team away">
+  <div class="ob-team away" id="obTeamAway">
     <span class="ob-foul" id="obAwayFoul">F0</span>
     <span class="ob-name" id="obAwayName">레드</span>
+    <i class="ob-poss" id="obPossAway" aria-hidden="true">▶</i>
     <span class="ob-bar" aria-hidden="true"><b class="ob-mono" id="obMonoAway">레</b></span>
   </div>
 </div>
@@ -5511,12 +5575,17 @@ apply(DATA);
     var sTxt = String(shotSecs(S.shot));
     var cWarn = (!brk && S.clock > 0) ? (S.clock <= 10000 ? 2 : (S.clock <= 60000 ? 1 : 0)) : 0;
     var oSig = [S.home.name || '', S.away.name || '', S.home.score, S.away.score, S.home.fouls, S.away.fouls,
-                S.q, S.format, S.gameNo, cTxt, sTxt, brk ? 1 : 0,
+                S.q, S.format, S.gameNo, cTxt, sTxt, brk ? 1 : 0, S.poss || 'none',
                 (S.shot > 0 && S.shot <= 5000) ? 1 : 0, S.clock <= 0 ? 1 : 0, cWarn, isDisplay ? 1 : 0].join('|');
     if(oSig === pcObsFullSig) return;
     pcObsFullSig = oSig;
     setTxt($('obHomeName'), S.home.name || 'HOME');
     setTxt($('obAwayName'), S.away.name || 'AWAY');
+    /* v2.27.0 (G-8): 공격 방향 — 공이 있는 팀에만 ▶ 화살표와 바닥 3px 인디케이터, none 이면 둘 다 숨김 */
+    setCls($('obPossHome'), 'on', S.poss === 'home');
+    setCls($('obPossAway'), 'on', S.poss === 'away');
+    setCls($('obTeamHome'), 'poss', S.poss === 'home');
+    setCls($('obTeamAway'), 'poss', S.poss === 'away');
     /* v2.19.0 팀 모노그램 배지 — OBS 바 첫 글자 */
     setTxt($('obMonoHome'), monoLetter(S.home.name, 'home'));
     setTxt($('obMonoAway'), monoLetter(S.away.name, 'away'));
@@ -5632,7 +5701,7 @@ apply(DATA);
 
     /* OBS 콤팩트 바는 점수·파울·쿼터까지 영향받으므로 별도 서명으로 판단한다 */
     var osig = sig + '|' + S.home.score + ',' + S.away.score + ',' + S.home.fouls + ',' + S.away.fouls
-             + '|' + S.q + '|' + S.format + '|' + S.gameNo
+             + '|' + S.q + '|' + S.format + '|' + S.gameNo + '|' + (S.poss || 'none')
              + '|' + (S.home.name || '') + '|' + (S.away.name || '');
     if(osig !== pcObsSig){ pcObsSig = osig; paintObs(); }
   }
@@ -5676,6 +5745,9 @@ apply(DATA);
     /* 공격방향: none / home / away — 꺼진 화살표는 둘 다 어둡게 */
     setCls($('posLeft'), 'on', S.poss === leftTeam);
     setCls($('posRight'), 'on', S.poss === rightTeam);
+    /* v2.27.0 (G-8): 전광판 팀 카드 바닥 3px 인디케이터 — 공이 있는 팀 카드에만 */
+    setCls(document.querySelector('.card.teamcard.home'), 'poss', S.poss === 'home');
+    setCls(document.querySelector('.card.teamcard.away'), 'poss', S.poss === 'away');
 
     paintMatchBar();
 
@@ -6173,6 +6245,26 @@ apply(DATA);
     });
   }
 
+  /* v2.27.0 (U-12): 다음 쿼터 — 오터치로 쿼터·시계·샷클락이 초기화되지 않게 2단계 확인 + 5초 되돌리기.
+     스냅샷: q·clock·shot·shotOn·mode·books (+ home·away 팀파울·점수, running·gsDone) — 되돌리면 직전 쿼터 그대로 복원.
+     잠금(ctrlLock) 중에는 기존처럼 잠금 안내만 하고 동작하지 않는다. */
+  function confirmNextQuarter(el){
+    if(ctrlLock){ lockedNotice(); return; }
+    armConfirm(el, '한 번 더 누르면 다음 쿼터', function(){
+      var before = snapKeys(['home', 'away', 'q', 'clock', 'shot', 'shotOn', 'mode', 'books'],
+                            function(){ return { running: !!running, gsDone: !!gsDone }; });
+      nextQuarter();
+      showUndo('다음 쿼터로 넘겼어요', function(){
+        applySnap(before, function(x){
+          gsDone = !!x.gsDone;
+          running = !!(x.running && S.clock > 0);
+          resetCountdown(false);
+          if(running) ensureTicker();
+        });
+      });
+    });
+  }
+
   /* HOME ↔ AWAY 좌우 변경 — 팀명·색상·점수·팀파울 + 저장된 (경기 × 쿼터) 기록까지 좌우 스왑.
      v2-14: 점수가 0:0 으로 초기화되지 않는다. 3파전은 이 경기의 팀 조합 자체를 뒤집어
      경기 버튼 이름/저장 칸과도 계속 일치시킨다. */
@@ -6663,7 +6755,7 @@ apply(DATA);
     /* 발자취 */
     var fy = cv.height - PAD + 6;
     ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.26.0', PAD, fy);
+    ctx.fillText('STEPBACK SCOREBOARD v2.27.0', PAD, fy);
     ctx.textAlign = 'right';
     ctx.fillText(M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터', W - PAD, fy);
     return cv;
@@ -6816,7 +6908,7 @@ apply(DATA);
                '· 아직 진행하지 않은 쿼터는 —로 표시하고, 팀 전적은 기록이 없는 경기를 빼고 집계합니다.<br>' +
                '· 점수가 바뀌면 이 창도 즉시 갱신됩니다(직접 호출 + postMessage + 400ms 폴링).</p>';
 
-    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.26.0</span><span>' +
+    var foot = '<div class="foot"><span>STEPBACK SCOREBOARD v2.27.0</span><span>' +
                (M.three ? '3파전 · 매치업 × 쿼터' : '2파전 · 경기 G1~G4 × 쿼터') + '</span></div>';
 
     var tpl = document.getElementById('resClientTpl');
@@ -7254,7 +7346,7 @@ apply(DATA);
 
     /* 발자취 */
     ctx.textAlign = 'left'; ctx.fillStyle = '#5b687c'; ctx.font = resPngF(24, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.26.0', 76, H - 48);
+    ctx.fillText('STEPBACK SCOREBOARD v2.27.0', 76, H - 48);
     ctx.textAlign = 'right';
     ctx.fillText(M.when + ' 기준 · ' + M.round + ' 종료', W - 76, H - 48);
     return cv;
@@ -7409,7 +7501,7 @@ apply(DATA);
 
     /* 발자취 */
     ctx.textAlign = 'left'; ctx.fillStyle = '#5b687c'; ctx.font = resPngF(26, 700);
-    ctx.fillText('STEPBACK SCOREBOARD v2.26.0', 76, H - 52);
+    ctx.fillText('STEPBACK SCOREBOARD v2.27.0', 76, H - 52);
     ctx.textAlign = 'right';
     ctx.fillText(M.when + ' 기준 · ' + M.round + ' 종료', W - 76, H - 52);
     return cv;
@@ -7799,7 +7891,7 @@ apply(DATA);
         case 'voice':        toggleVoice(); break;
         case 'buzztest':     S.sound = true; render(); buzzEnd(); break;
         case 'reset':        confirmReset(el); break;
-        case 'nextq':        nextQuarter(); break;
+        case 'nextq':        confirmNextQuarter(el); break;
         case 'remote':       toggleRemotePanel(); break;
         case 'pos': case 'poseither': togglePoss(); break;
         case 'posleft':      tapPoss('left'); break;
@@ -7930,7 +8022,7 @@ apply(DATA);
     }
     switch(e.key){
       case ' ': case 'Spacebar': e.preventDefault(); toggleTimer(); break;
-      case 'q': case 'Q': nextQuarter(); break;
+      case 'q': case 'Q': confirmNextQuarter($('btnNextQ')); break;
       case 'p': case 'P': togglePoss(); break;
       case 's': case 'S': setShot(24000); break;
       case 'd': case 'D': setShot(14000); break;
@@ -8065,7 +8157,8 @@ apply(DATA);
     fps:30,                            // 🎞️ FPS — 30(기본) / 60 (카메라 요청·captureStream 프레임)
     bps:8000000,                       // 🎞️ 영상 비트레이트 — 8000000(8Mbps·기본) / 12000000(12Mbps) / 16000000(16Mbps)
     filterOn:true,                     // ✨ 스포츠 화질 보정 — 카메라 프레임에만 대비·윤곽을 살짝 올린다(기본 ON)
-    camW:0, camH:0, camFps:0           // 실제로 열린 카메라의 해상도·프레임(요청과 다를 수 있어 표시용으로 보관)
+    camW:0, camH:0, camFps:0,           // 실제로 열린 카메라의 해상도·프레임(요청과 다를 수 있어 표시용으로 보관)
+    barDraws:0, barHits:0               // v2.27.0 (S-15): 스코어바 캐시 재그리기(draws)·재사용(hits) 횟수 — 검증용
   };
   var REC_CODEC_KEY = 'bball_sb2_rec_codec';
   /* 🎬 코덱 — H.264(기본 · 호환성 우선) / HEVC(H.265 · 고효율, 미지원 기기에서는 자동 H.264 폴백) */
@@ -8415,6 +8508,40 @@ apply(DATA);
     return w;
   }
 
+  /* ---------------- v2.27.0 (S-15) 스코어바 오프스크린 캐시 ----------------
+     drawRecBar 는 measureText 8회·그라데이션·라운드 사각형·텍스트 10여 개를 매 프레임 다시 그렸다.
+     이제 1920×1080 오프스크린 캔버스에 한 번 그리고 '화면에 보이는 값' 서명(팀명·점수·파울·팀색·쿼터·
+     경기번호·시계 초·샷클락 초·휴식·크기)이 바뀔 때만 다시 그린다. recFrame() 은 매 프레임 drawImage 1회만. */
+  var recBarCache = null, recBarCtx = null, recBarSig = '';
+  var REC_BAR_W = 1920, REC_BAR_H = 1080;
+  function recBarSignature(){
+    return [S.home.name || '', S.home.score, S.home.fouls, teamColorId('home'),
+            S.away.name || '', S.away.score, S.away.fouls, teamColorId('away'),
+            S.q, S.format, S.gameNo, (S.mode === 'break') ? 1 : 0,
+            fmtClock(S.clock), fmtBreak(S.clock),
+            String(Math.ceil(Math.max(0, S.shot) / 1000)),
+            REC.scale || 1].join('\u0001');
+  }
+  function recBarEnsureCache(){
+    if(!recBarCache){
+      recBarCache = document.createElement('canvas');
+      recBarCache.width = REC_BAR_W; recBarCache.height = REC_BAR_H;
+      recBarCtx = recBarCache.getContext('2d');
+    }
+    if(!recBarCtx) return null;
+    var sig = recBarSignature();
+    if(sig !== recBarSig){
+      recBarSig = sig;
+      recBarCtx.setTransform(1, 0, 0, 1, 0, 0);
+      recBarCtx.clearRect(0, 0, REC_BAR_W, REC_BAR_H);
+      drawRecBar(recBarCtx, REC_BAR_W, REC_BAR_H, REC.scale);
+      REC.barDraws = (REC.barDraws || 0) + 1;
+    } else {
+      REC.barHits = (REC.barHits || 0) + 1;
+    }
+    return recBarCache;
+  }
+
   /* ---------------- 캔버스 프레임 루프 ---------------- */
   function recFrame(){
     if(!recMode) return;
@@ -8453,7 +8580,10 @@ apply(DATA);
         ctx.fillText('카메라 녹화는 https:// 주소에서 동작합니다', DW / 2, DH / 2 + 40);
       }
     }
-    drawRecBar(ctx, DW, DH, REC.scale);
+    /* v2.27.0 (S-15): 스코어바는 캐시에서 drawImage 1회만 — 서명이 바뀐 순간에만 drawRecBar 가 다시 돈다 */
+    var barCache = recBarEnsureCache();
+    if(barCache) ctx.drawImage(barCache, 0, 0, DW, DH);
+    else drawRecBar(ctx, DW, DH, REC.scale);
     /* v2-14(수정): 촬영 중 쿼터·경기·팀·원격 상태가 바뀌어도 자동 분할·재시작하지 않는다.
        녹화는 시작할 때의 파일명(REC.base) 하나로 ■ 정지(저장) 때까지 계속 이어진다.
        (자동 분할이 필요하면 REC.autoSplit = true 로 켤 수 있다 — 기본값 false) */
